@@ -211,7 +211,7 @@ body{margin:0;background:var(--surface);color:var(--ink);
 .orbit-viewport:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .stage{position:relative;width:100%;display:block;isolation:isolate;overflow:hidden;margin-top:4px}
 /* The larger orbit scene sits inside a clipped viewport; users pan the scene, not device nodes. */
-#stage{position:absolute;left:0;top:0;width:360px;height:340px!important;margin:0;will-change:transform}
+#stage{position:absolute;left:0;top:0;width:360px;height:340px;margin:0;will-change:transform}
 .stage::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--ring,120px)*2);height:calc(var(--ring,120px)*2);
   margin-left:calc(var(--ring,120px)*-1);margin-top:calc(var(--ring,120px)*-1);border-radius:50%;
   background:conic-gradient(from 0deg,transparent 0 80%,color-mix(in srgb,var(--accent) 16%,transparent) 94%,transparent 100%);

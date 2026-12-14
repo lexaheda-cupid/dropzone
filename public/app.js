@@ -1279,7 +1279,8 @@ function placePeers() {
   const n = list.length;
 
   // ---- sizes derived from the stage box (never the viewport) ----
-  const basePeer = Math.min(86, Math.max(48, Math.min(w, h) * 0.155));
+  const maxPeer = n >= 9 ? 64 : 86;
+  const basePeer = Math.min(maxPeer, Math.max(48, Math.min(w, h) * 0.155));
   const plate = Math.round(Math.min(112, Math.max(60, Math.min(w, h) * 0.23)));
   const ring = Math.min(w * 0.40, h * 0.40);
 
@@ -1311,13 +1312,27 @@ function placePeers() {
   list.forEach((p, i) => {
     const node = peersEl.querySelector('[data-id="' + p.id + '"]');
     if (!node) return;
-    let ang;
-    if (n === 1) ang = -0.62;                                    // upper right, like 1 o'clock
-    else if (n === 2) ang = i === 0 ? -0.62 : Math.PI + 0.62;     // opposite corners
-    else if (n === 4) ang = -3 * Math.PI / 4 + i * Math.PI / 2;   // four clear diagonals around the local device
-    else ang = -Math.PI / 2 + (i / n) * Math.PI * 2;              // evenly around
-    const x = cx + Math.cos(ang) * rx;
-    const y = cy + Math.sin(ang) * ry;
+    let x, y;
+    if (n >= 9 && i < 4) {
+      // Keep four peers visible around the centered local device; the rest occupy the outer
+      // ring and can be brought into view by panning the expanded scene.
+      const innerAngles = [-3 * Math.PI / 4, -Math.PI / 4, Math.PI / 4, 3 * Math.PI / 4];
+      const a = innerAngles[i];
+      x = cx + Math.cos(a) * Math.min(120, w * 0.17);
+      y = cy + Math.sin(a) * Math.min(66, h * 0.10);
+    } else {
+      let ang;
+      if (n === 1) ang = -0.62;                                // upper right, like 1 o'clock
+      else if (n === 2) ang = i === 0 ? -0.62 : Math.PI + 0.62; // opposite corners
+      else if (n === 4) ang = -3 * Math.PI / 4 + i * Math.PI / 2; // four clear diagonals
+      else {
+        const outerIndex = n >= 9 ? i - 4 : i;
+        const outerCount = n >= 9 ? n - 4 : n;
+        ang = -Math.PI / 2 + (outerIndex / outerCount) * Math.PI * 2;
+      }
+      x = cx + Math.cos(ang) * rx;
+      y = cy + Math.sin(ang) * ry;
+    }
     // last-resort clamp: keeps every peer fully visible on very short frames
     const px = Math.max(boxW + 2, Math.min(w - boxW - 2, x));
     const py = Math.max(boxH + 2, Math.min(h - boxH - 2, y));
@@ -1732,6 +1747,13 @@ function renderRoster(list) {
 }
 
 /** Keep the local avatar and all orbit rings on the exact center of the larger scene. */
+function orbitSceneSize(peerCount) {
+  if (peerCount <= 4) return { width: 360, height: 340 };
+  // Give a crowded room enough circumference for roughly one nameplate per 115px of orbit.
+  // The scene grows inside the fixed viewport, which can then be panned in both directions.
+  const size = Math.min(1400, Math.max(480, Math.ceil((peerCount * 118 / Math.PI + 190) / 80) * 80));
+  return { width: size, height: size };
+}
 function syncOrbitCenter(w, h) {
   const stage = document.getElementById('stage');
   if (!stage) return;
@@ -1739,10 +1761,14 @@ function syncOrbitCenter(w, h) {
   h = h || stage.offsetHeight || 340;
   const me = document.getElementById('me');
   if (me) { me.style.left = (w / 2) + 'px'; me.style.top = (h / 2) + 'px'; }
-  document.querySelectorAll('#orbitRings circle').forEach((ring) => {
+  const outerRadius = Math.min(w * 0.311, h * 0.329);
+  document.querySelectorAll('#orbitRings circle').forEach((ring, i) => {
     ring.setAttribute('cx', String(w / 2));
     ring.setAttribute('cy', String(h / 2));
+    ring.setAttribute('r', String(outerRadius * [0.375, 0.6875, 1][i % 3]));
   });
+  const ringsSvg = document.getElementById('orbitRings')?.ownerSVGElement;
+  if (ringsSvg) ringsSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
 }
 
 const orbitPanState = { x: null, y: null, userMoved: false, drag: null, raf: 0 };
@@ -1834,9 +1860,13 @@ function fitOrbit() {
   const cs = getComputedStyle(viewport);
   const room = viewport.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
   if (!room) return;
-  const k = Math.min(1, room / 360);
+  const dims = orbitSceneSize((state && state.peers && state.peers.size) || 0);
+  stage.style.width = dims.width + 'px';
+  stage.style.height = dims.height + 'px';
+  // Large scenes stay at full size and pan; only shrink the baseline canvas on narrow phones.
+  const k = dims.width <= 360 ? Math.min(1, room / dims.width) : 1;
   stage.style.zoom = k >= 0.999 ? '' : String(Math.floor(k * 1000) / 1000);
-  syncOrbitCenter(360, 340);
+  syncOrbitCenter(dims.width, dims.height);
   bindOrbitPan();
   requestAnimationFrame(() => centerOrbitOnLocal(false));
 }
