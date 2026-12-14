@@ -1892,9 +1892,12 @@ if (typeof window !== 'undefined' && !window.__orbitFitBound) {
  */
 function paintOrbitLink() {
   const NS = 'http://www.w3.org/2000/svg';
-  const rings = () => [...document.querySelectorAll('#stage svg')]
-    .filter((el) => (el.getAttribute('viewBox') || '').indexOf('0 0 360') === 0);
-  const svg = rings().find((el) => el.getBoundingClientRect().width > 40) || rings()[0];
+  // The orbit SVG viewBox expands for crowded rooms (for example, 720×720 at 15 devices),
+  // so do not identify it by a fixed 360px viewBox prefix. Target its unique ring group.
+  const ringGroup = document.getElementById('orbitRings');
+  const svg = ringGroup?.ownerSVGElement
+    || [...document.querySelectorAll('#stage svg')].find((el) => el.querySelector('#orbitRings'));
+  if (!svg) return;
   if (!svg) return;
 
   const svgBox = svg.getBoundingClientRect();
