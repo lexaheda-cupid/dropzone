@@ -1819,18 +1819,30 @@ function clampOrbitPan(x, y) {
   const viewport = document.getElementById('orbitViewport');
   const stage = document.getElementById('stage');
   if (!viewport || !stage) return { x: 0, y: 0 };
-  // Measure the unpanned canvas, then derive legal screen-space offsets from the scaled bounds.
+  // Clamp against the real orbit content, not the oversized canvas whitespace. That keeps
+  // panning useful for overflow devices without letting the orbit disappear off every edge.
   const saved = stage.style.transform;
   stage.style.transform = 'none';
   const v = viewport.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  const nodes = [...stage.querySelectorAll('#peers .peer')];
+  const local = document.getElementById('me');
+  if (local) nodes.push(local);
+  const boxes = nodes.map((el) => el.getBoundingClientRect()).filter((r) => r.width && r.height);
+  const bounds = boxes.length ? {
+    left: Math.min(...boxes.map((r) => r.left)) - 8,
+    right: Math.max(...boxes.map((r) => r.right)) + 8,
+    top: Math.min(...boxes.map((r) => r.top)) - 8,
+    bottom: Math.max(...boxes.map((r) => r.bottom)) + 8,
+  } : { left: s.left, right: s.right, top: s.top, bottom: s.bottom };
   stage.style.transform = saved;
   const z = orbitPanState.zoom || 1;
-  const sw = s.width * z, sh = s.height * z;
-  const left = s.left + (s.width - sw) / 2, top = s.top + (s.height - sh) / 2;
-  const minX = sw <= v.width ? v.left + v.width / 2 - (left + sw / 2) : v.right - (left + sw);
-  const maxX = sw <= v.width ? minX : v.left - left;
-  const minY = sh <= v.height ? v.top + v.height / 2 - (top + sh / 2) : v.bottom - (top + sh);
-  const maxY = sh <= v.height ? minY : v.top - top;
+  const cx = s.left + s.width / 2, cy = s.top + s.height / 2;
+  const left = cx + (bounds.left - cx) * z, right = cx + (bounds.right - cx) * z;
+  const top = cy + (bounds.top - cy) * z, bottom = cy + (bounds.bottom - cy) * z;
+  const minX = right - left <= v.width ? v.left + v.width / 2 - (left + right) / 2 : v.right - right;
+  const maxX = right - left <= v.width ? minX : v.left - left;
+  const minY = bottom - top <= v.height ? v.top + v.height / 2 - (top + bottom) / 2 : v.bottom - bottom;
+  const maxY = bottom - top <= v.height ? minY : v.top - top;
   return { x: Math.max(minX, Math.min(maxX, x)), y: Math.max(minY, Math.min(maxY, y)) };
 }
 function applyOrbitPan() {
@@ -1929,7 +1941,8 @@ function bindOrbitPan() {
   }, true);
   viewport.addEventListener('wheel', (e) => {
     const factor = Math.max(0.004, Math.min(0.08, Math.abs(e.deltaY) * 0.0015));
-    if (e.ctrlKey || e.metaKey) {
+    const wheelZoom = e.ctrlKey || e.metaKey || (Math.abs(e.deltaY) >= 40 && Math.abs(e.deltaX) < 10);
+    if (wheelZoom) {
       e.preventDefault();
       setOrbitZoom(orbitPanState.zoom * (e.deltaY < 0 ? 1 + factor : 1 - factor));
       return;
