@@ -1,0 +1,19 @@
+{
+  "name": "dropzone",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "ShareDrop-style peer-to-peer file, link and text sharing (WebRTC)",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "jsdom": "^24.0.0",
+    "node-datachannel": "^0.26.0",
+    "puppeteer-core": "^24.0.0"
+  }
+}

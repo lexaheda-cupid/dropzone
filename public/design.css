@@ -1,0 +1,1347 @@
+
+/* =========================================================================
+   DropZone — design layer.
+   Every colour here comes from the token map above, so light and dark are the
+   same rules with different values. Nothing is hard-coded per theme except
+   where a token cannot express it (shadows).
+   ========================================================================= */
+*{box-sizing:border-box}
+html,body{height:100%}
+html{background:var(--surface)}
+body{margin:0;background:var(--surface);color:var(--ink);
+  font:400 14px/20px "Instrument Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  min-height:100dvh;overflow-x:hidden;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+.dz-glow{background:radial-gradient(60% 34% at 50% 0%,color-mix(in srgb,var(--accent2) 14%,transparent) 0%,transparent 62%)}
+.dz-grain{background-image:radial-gradient(color-mix(in srgb,var(--faint) 8%,transparent) .75px,transparent .75px);background-size:3px 3px}
+
+/* type */
+.dz-headline{font:700 20px/26px "Red Hat Text",system-ui,sans-serif;letter-spacing:-.2px;margin:0;color:var(--ink)}
+.dz-title-md{font:600 16px/22px "Instrument Sans",system-ui,sans-serif;letter-spacing:-.1px;margin:0;color:var(--ink)}
+.dz-title-sm{font:600 14px/20px "Instrument Sans",system-ui,sans-serif;color:var(--ink)}
+.dz-body-sm{font:400 12px/18px "Instrument Sans",system-ui,sans-serif;letter-spacing:.1px}
+.dz-label-sm{font:600 12px/16px "Instrument Sans",system-ui,sans-serif;letter-spacing:.6px}
+.dz-mono-xs{font:500 12px/16px "Spline Sans Mono",ui-monospace,monospace;letter-spacing:.2px}
+.dz-uppercase{text-transform:uppercase;letter-spacing:.8px}
+.dz-dim{color:var(--dim)}
+.dz-faint{color:var(--faint)}
+.dz-ok-text{color:var(--ok)}
+.dz-accent-text{color:var(--accent)}
+.dz-accent-bg{background:var(--accent)}
+.dz-icon{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+
+/* surfaces */
+.dz-rail{background:var(--raise);border:1px solid var(--line)}
+.dz-workspace{background:var(--raise);border:1px solid var(--line)}
+.dz-panel{background:var(--sunken);border:1px solid var(--line)}
+.dz-hairline-t{border-top:1px solid var(--line)}
+.dz-hairline-b{border-bottom:1px solid var(--line)}
+.dz-mark{background:var(--accent2);color:#fff}
+
+/* status + chips */
+.status{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;
+  background:var(--raise2);border:1px solid var(--line);font:600 12px/16px "Instrument Sans",sans-serif;
+  color:var(--dim);white-space:nowrap;max-width:52vw;overflow:hidden;text-overflow:ellipsis}
+.status b{color:var(--ink)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:0 0 auto}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
+.dot.off{background:var(--bad)}
+.dz-e2e{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;
+  font:600 10.5px/14px "Instrument Sans",sans-serif;letter-spacing:.4px;
+  color:var(--ok);background:var(--okbg);border:1px solid color-mix(in srgb,var(--ok) 38%,transparent)}
+.dz-e2e[hidden]{display:none}
+.dz-e2e svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dz-count-pill{padding:2px 8px;border-radius:999px;background:var(--raise2);border:1px solid var(--line);
+  font:500 12px/16px "Spline Sans Mono",monospace;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* buttons */
+.dz-btn-primary{display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:10px 22px;border:0;border-radius:10px;cursor:pointer;
+  background:var(--accent2);color:#fff;font:600 14px/20px "Instrument Sans",sans-serif;
+  transition:filter .12s ease-out,opacity .12s ease-out}
+.dz-btn-primary:hover{filter:brightness(1.07)}
+.dz-btn-primary:disabled{opacity:.42;cursor:not-allowed;filter:none}
+.dz-chip-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;
+  padding:10px 14px;border-radius:10px;cursor:pointer;background:var(--raise2);border:1px solid var(--line);
+  color:var(--ink);font:600 13px/18px "Instrument Sans",sans-serif;transition:border-color .12s}
+.dz-chip-action:hover{border-color:var(--accent)}
+.dz-theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;
+  padding:8px 12px;border-radius:10px;cursor:pointer;background:transparent;border:1px solid transparent;
+  color:var(--dim);font:600 12px/16px "Instrument Sans",sans-serif}
+.dz-theme-toggle:hover{color:var(--ink);background:var(--raise2);border-color:var(--line)}
+.dz-round-btn{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;
+  border-radius:999px;background:var(--raise2);border:1px solid var(--line);color:var(--ink);cursor:pointer;flex:0 0 auto}
+
+/* target header */
+.dz-target-av{width:40px;height:40px;border-radius:999px;background:var(--tint);
+  border:1px solid color-mix(in srgb,var(--accent2) 45%,transparent);display:grid;place-items:center;flex:0 0 auto}
+.dz-target-av svg{width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:1.8}
+
+/* composer */
+.dz-seg{display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:999px;background:var(--sunken);border:1px solid var(--line)}
+.dz-seg-btn{border:0;background:transparent;color:var(--dim);cursor:pointer;
+  padding:7px 14px;border-radius:999px;font:600 12px/16px "Instrument Sans",sans-serif;
+  letter-spacing:.2px;transition:background .12s,color .12s;white-space:nowrap}
+.dz-seg-btn[aria-selected=true]{background:var(--accent2);color:#fff}
+.dz-seg-btn:not([aria-selected=true]):hover{color:var(--ink)}
+.dz-field{display:flex;align-items:center;background:var(--sunken);border:1px solid var(--line);border-radius:10px}
+.dz-field textarea{flex:1;min-height:44px;max-height:160px;resize:none;border:0;background:transparent;
+  color:var(--ink);font:400 14px/20px "Instrument Sans",sans-serif;padding:12px 14px;outline:none}
+.dz-field:focus-within{border-color:var(--accent)}
+/* one border, not two: the wrapper owns the focus look, the control inside must never
+   paint its own ring (this was the doubled blue outline on focus) */
+.dz-field input,.dz-field textarea,.dz-field-inline input{outline:none!important;box-shadow:none!important;
+  border:0!important;-webkit-appearance:none;appearance:none}
+.dz-field input:focus,.dz-field textarea:focus,.dz-field-inline input:focus,
+.dz-field input:focus-visible,.dz-field textarea:focus-visible,.dz-field-inline input:focus-visible{
+  outline:none!important;box-shadow:none!important;border:0!important}
+.dz-field-inline:focus-within{border-color:var(--accent)}
+.dz-field textarea::placeholder{color:var(--faint)}
+.dz-drop{display:flex;align-items:center;gap:10px;min-height:44px;padding:9px 12px;cursor:pointer;
+  border:1px dashed var(--line2);border-radius:10px;background:var(--sunken);color:var(--dim)}
+.dz-drop:hover,.dz-drop.over{border-color:var(--accent);background:var(--raise2)}
+.dz-drop b{display:block;font:600 13px/18px "Instrument Sans",sans-serif;color:var(--ink)}
+.dz-drop small{font:400 11.5px/16px "Instrument Sans",sans-serif;color:var(--faint)}
+.dz-composer{background:var(--raise2);border:1px solid var(--line);border-radius:14px}
+
+/* stream */
+.dz-stream{min-height:0;display:flex;flex-direction:column}
+.dz-stream-inner{overflow:auto;display:grid;gap:10px;padding-right:2px;
+  scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.dz-stream-inner::-webkit-scrollbar{width:7px}
+.dz-stream-inner::-webkit-scrollbar-thumb{background:var(--line2);border-radius:99px}
+
+/* ============================ the design's bubbles ============================
+   Ported from dropzone_desktop_chat / dropzone_mobile_chat: a bubble is
+   `max-w-[460px] rounded-lg border bg-surface-container p-3.5 flex flex-col gap-1.5`,
+   aligned start/end for direction, with a footer of time + state. There is no
+   name/badge header and no inner boxed text.
+   ============================================================================ */
+.dz-stream-inner,#stream{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:14px;text-align:left}
+#streamSection{align-items:stretch;justify-content:flex-start;text-align:left}
+/* the design's stream starts right under the header and grows downward; it never centres its
+   first bubble halfway down the page */
+#stream{align-self:stretch;justify-content:flex-start;align-content:flex-start}
+.item{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--raise2);
+  animation:dz-in .22s cubic-bezier(.2,1.1,.4,1) both;
+  width:100%;max-width:460px;display:flex;flex-direction:column;gap:6px;align-self:flex-start}
+.item.out{align-self:flex-end}
+/* the workspace empty state centres its text; a bubble's text is always left-aligned */
+.item,.item .body,.item .note,.item .foot{text-align:left}
+.item.in{align-self:flex-start}
+@keyframes dz-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.item .body{display:flex;flex-direction:column;gap:6px;min-width:0}
+.item .title{font:600 14px/20px "Instrument Sans",sans-serif;color:var(--ink);word-break:break-word}
+
+/* one content row: the text grows, the copy icon stays put */
+.note-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.note-row .note{flex:1 1 auto}
+.note{white-space:pre-wrap;word-break:break-word;font:400 13px/20px "Spline Sans Mono",monospace;
+  color:var(--ink);margin:0;max-height:340px;overflow:auto}
+
+/* the design's 28px icon button */
+.copy-btn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  width:28px;height:28px;padding:0;border-radius:6px;cursor:pointer;
+  background:var(--raise);border:1px solid var(--line);color:var(--dim);
+  transition:color .12s ease-out,border-color .12s ease-out}
+.copy-btn:hover{color:var(--ink);border-color:var(--accent)}
+.copy-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round}
+.copy-btn.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+
+/* link bubble: mono secondary line + open-in-new glyph */
+.url{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+.url .url-glyph{display:inline-flex;align-items:center;gap:8px;min-width:0;color:var(--link)}
+.url a{color:var(--link);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:400 13px/20px "Spline Sans Mono",monospace;min-width:0}
+.url a:hover{text-decoration:underline}
+.url-glyph svg{width:16px;height:16px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+.open-glyph{display:inline-flex;flex:0 0 auto;color:var(--faint)}
+.open-glyph svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+
+/* file bubble: 32px tile, name over "size · type", trailing check or download */
+.file-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.file-tile{display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:32px;height:32px;border-radius:6px;background:var(--sunken);color:var(--dim)}
+.file-tile.accent{background:var(--tint);color:var(--accent)}
+.file-tile svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.file-names{display:flex;flex-direction:column;min-width:0;flex:1 1 auto;gap:2px}
+.file-name{font:600 14px/20px "Instrument Sans",sans-serif;color:var(--ink);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-trail{display:inline-flex;flex:0 0 auto;color:var(--faint)}
+.file-trail svg,.file-trail .check{width:15px;height:15px;stroke:currentColor;fill:none;
+  stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.file-preview{max-width:100%;border-radius:10px;margin-top:4px;border:1px solid var(--line);display:block}
+
+/* progress line, only while bytes are moving */
+.bar{height:6px;border-radius:99px;background:var(--sunken);overflow:hidden;margin-top:2px}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent2);
+  transition:width .16s linear}
+
+/* footer: time on the left, state on the right */
+.item .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  font:500 12px/16px "Spline Sans Mono",monospace;color:var(--faint);letter-spacing:.2px}
+.item .foot .when{font:500 12px/16px "Spline Sans Mono",monospace;display:inline-flex;align-items:center;gap:5px}
+.dir-glyph{display:inline-flex;align-items:center;color:var(--faint)}
+.dir-glyph svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.note-row .note{min-width:0}
+.state-text{font:400 12px/18px "Instrument Sans",sans-serif;color:var(--faint);
+  letter-spacing:.1px;text-transform:none;white-space:nowrap}
+.state-text.ok{color:var(--ok)}
+.state-text.bad{color:var(--bad)}
+.state-text.warn{color:var(--warn)}
+.item .acts{display:flex;gap:6px;flex-wrap:wrap;margin:0}
+.ghost{font:600 12px/16px "Instrument Sans",sans-serif;color:var(--dim);background:var(--raise);
+  border:1px solid var(--line);border-radius:8px;padding:6px 10px;cursor:pointer;text-decoration:none}
+
+.stream-empty{color:var(--dim);font-size:12.5px;line-height:1.6;text-align:center;padding:20px 12px;margin:0}
+.stream-empty b{display:block;color:var(--ink);font:600 13px/18px "Instrument Sans",sans-serif;margin-bottom:3px}
+.chip{display:inline-flex;align-items:center;gap:6px;font:600 11.5px/16px "Instrument Sans",sans-serif;
+  padding:4px 9px;border-radius:999px;background:var(--raise2);border:1px solid var(--line);max-width:100%;color:var(--dim)}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:170px}
+.chip button{border:0;background:transparent;color:var(--faint);cursor:pointer;font-size:13px;line-height:1;padding:0}
+.chip button:hover{color:var(--bad)}
+.chips,.chiprow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.hintline{font:400 11.5px/16px "Instrument Sans",sans-serif;color:var(--faint);margin:6px 1px 0}
+
+/* orbit: the mini radar from the design, driven by the app's own layout maths */
+.stage{position:relative;width:100%;display:block;isolation:isolate;overflow:hidden;margin-top:4px}
+.stage::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--ring,120px)*2);height:calc(var(--ring,120px)*2);
+  margin-left:calc(var(--ring,120px)*-1);margin-top:calc(var(--ring,120px)*-1);border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 80%,color-mix(in srgb,var(--accent) 16%,transparent) 94%,transparent 100%);
+  animation:dz-sweep 6s linear infinite;opacity:0;transition:opacity .4s}
+.stage.searching::before{opacity:1}
+@keyframes dz-sweep{to{transform:rotate(360deg)}}
+.orbit{position:absolute;left:50%;top:50%;border-radius:50%;pointer-events:none;transform:translate(-50%,-50%);
+  border:1px dashed var(--line2)}
+.orbit.a{width:calc(var(--ring,120px)*2);height:calc(var(--ring,120px)*2);opacity:.75}
+.orbit.b{width:calc(var(--ring,120px)*2.6);height:calc(var(--ring,120px)*2.6);opacity:.4}
+.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.links line{stroke:var(--line2);stroke-width:1;stroke-dasharray:4 5}
+.links line.live{stroke:var(--accent2);stroke-width:2;stroke-dasharray:5 5;animation:dz-dash 1.2s linear infinite}
+@keyframes dz-dash{to{stroke-dashoffset:-20}}
+.pairbtn{position:absolute;right:0;top:0;z-index:7;display:inline-flex;align-items:center;gap:7px;
+  padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:var(--raise2);
+  color:var(--ink);font:600 11.5px/16px "Instrument Sans",sans-serif;cursor:pointer;transition:.14s}
+.pairbtn:hover{border-color:var(--accent)}
+.pairbtn svg{width:14px;height:14px;stroke:var(--accent);fill:none;stroke-width:1.9;stroke-linecap:round}
+.connbar{position:absolute;left:50%;top:0;transform:translate(-50%,-10px);z-index:8;display:inline-flex;align-items:center;gap:8px;
+  padding:6px 13px 6px 9px;border-radius:999px;border:1px solid color-mix(in srgb,var(--ok) 45%,transparent);
+  background:var(--okbg);color:var(--ink);font:600 11.5px/16px "Instrument Sans",sans-serif;
+  opacity:0;pointer-events:none;transition:.24s}
+.connbar.show{opacity:1;transform:translate(-50%,0)}
+.connbar .pip{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 22%,transparent)}
+.connbar b{font-weight:700}
+@media(max-width:520px){.connbar{font-size:10.5px;max-width:96%}.pairbtn span{display:none}.pairbtn{padding:7px}}
+
+.me{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;justify-items:center;
+  gap:6px;z-index:3;pointer-events:none;text-align:center}
+.me .plate{width:var(--plate,72px);height:var(--plate,72px);border-radius:50%;display:grid;place-items:center;
+  background:var(--tint);border:2px solid var(--accent2);animation:dz-breathe 3.8s ease-in-out infinite}
+.me svg{width:46%;height:46%;stroke:var(--accent);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@keyframes dz-breathe{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent2) 30%,transparent)}
+  50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--accent2) 6%,transparent)}}
+.me .who b{font:600 12.5px/18px "Instrument Sans",sans-serif;color:var(--ink);padding:2px 9px;border-radius:999px;
+  background:var(--raise2);border:1px solid var(--line);white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis;display:inline-block}
+.me .who span{display:block;font:500 9.5px/14px "Spline Sans Mono",monospace;letter-spacing:.8px;color:var(--faint);margin-top:2px}
+.me .rename{pointer-events:auto;border:1px solid var(--line);background:var(--raise2);color:var(--dim);
+  font:600 10.5px/14px "Instrument Sans",sans-serif;padding:3px 9px;border-radius:999px;cursor:pointer}
+.me .rename:hover{color:var(--ink);border-color:var(--accent)}
+
+#peers{position:absolute;inset:0;z-index:4}
+.peer{position:absolute;transform:translate(-50%,-50%);width:var(--peer,60px);display:grid;justify-items:center;
+  gap:5px;padding:0;border:0;background:none;cursor:pointer;font:inherit;color:inherit;
+  animation:dz-arrive .3s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes dz-arrive{from{opacity:0;transform:translate(-50%,-50%) scale(.6)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.peer .av{position:relative;width:100%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;
+  background:var(--raise2);border:1px solid var(--line2);transition:transform .18s,border-color .18s,box-shadow .18s}
+.peer svg{width:44%;height:44%;stroke:var(--ink);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
+.peer .nm{font:600 11px/15px "Instrument Sans",sans-serif;max-width:92px;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap;padding:1px 7px;border-radius:999px;background:var(--raise2);border:1px solid var(--line);color:var(--ink)}
+.peer .kind{font:500 8.5px/12px "Spline Sans Mono",monospace;letter-spacing:.7px;text-transform:uppercase;color:var(--faint);margin-top:-3px}
+.peer:hover .av,.peer.hot .av{transform:scale(1.06);border-color:var(--accent)}
+.peer.sel .av{border-color:var(--accent2);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent2) 18%,transparent)}
+.peer.is-connected .av{border-color:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 20%,transparent)}
+.peer.is-connected .kind{color:var(--ok)}
+.peer .linked{position:absolute;right:-2px;bottom:-2px;width:17px;height:17px;border-radius:50%;
+  background:var(--ok);display:grid;place-items:center;border:2px solid var(--raise)}
+.peer .linked svg{width:9px;height:9px;stroke:#04140f;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.peer .hangup{position:absolute;right:-4px;top:-4px;width:18px;height:18px;border-radius:50%;display:none;place-items:center;
+  cursor:pointer;z-index:9;border:1px solid color-mix(in srgb,var(--bad) 60%,transparent);background:var(--badbg);color:var(--bad)}
+.peer .hangup svg{width:8px;height:8px;stroke:var(--bad);stroke-width:2.6;fill:none;stroke-linecap:round}
+.peer.is-connected .hangup,.peer.is-approved .hangup{display:grid}
+.peer .drop-hint{position:absolute;top:-18px;font:700 9px/12px "Spline Sans Mono",monospace;letter-spacing:.8px;
+  text-transform:uppercase;color:var(--accent);opacity:0;transition:.15s;white-space:nowrap}
+.peer.hot .drop-hint{opacity:1}
+.empty-stage[hidden]{display:none}
+.empty-stage{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);width:min(94%,340px);
+  display:grid;justify-items:center;gap:2px;text-align:center;color:var(--dim);font-size:11.5px;line-height:1.45;
+  z-index:2;pointer-events:none;padding:8px 10px;border-radius:10px;background:var(--raise2);border:1px solid var(--line)}
+.empty-stage[hidden]{display:none}
+.empty-stage strong{color:var(--ink);font:600 12px/16px "Instrument Sans",sans-serif}
+.empty-stage span{color:var(--faint);font-size:11px}
+
+/* roster rows (rendered by the app) */
+.dz-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:9px 10px;
+  border-radius:12px;background:var(--raise2);border:1px solid var(--line);text-align:left;cursor:pointer;
+  transition:border-color .12s,background .12s;color:inherit;font:inherit}
+.dz-row:hover{border-color:var(--accent)}
+.dz-row.sel{background:var(--tint);border-color:color-mix(in srgb,var(--accent2) 55%,transparent)}
+.dz-row .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+  background:var(--raise2);border:1px solid var(--line2)}
+.dz-row.sel .av{background:var(--accent2);border-color:var(--accent2)}
+.dz-row.sel .av svg{stroke:#fff}
+.dz-row .av svg{width:16px;height:16px;stroke:var(--ink);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.dz-row .who{display:flex;flex-direction:column;min-width:0}
+.dz-row .who b{font:600 13px/18px "Instrument Sans",sans-serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dz-row .who small{font:400 11px/16px "Instrument Sans",sans-serif;color:var(--dim)}
+.dz-row .state{font:500 10.5px/14px "Spline Sans Mono",monospace;color:var(--faint);flex:0 0 auto}
+.dz-row.live .state{color:var(--ok)}
+.dz-row.live{border-color:color-mix(in srgb,var(--ok) 45%,var(--line))}
+
+/* sheets, modals, toast — recoloured from the tokens */
+.modal{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:16px;
+  background:color-mix(in srgb,#04070e 68%,transparent);backdrop-filter:blur(5px)}
+.modal[hidden]{display:none}
+.sheet{width:min(430px,100%);border-radius:18px;border:1px solid var(--line2);background:var(--raise);
+  box-shadow:var(--shadow);padding:18px;max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 4px;font:700 17px/24px "Red Hat Text",sans-serif;color:var(--ink)}
+.sheet p.sub{margin:0 0 14px;font-size:12.5px;color:var(--dim)}
+.sheet .x{position:absolute;top:10px;right:10px;border:0;background:transparent;color:var(--dim);
+  font-size:20px;line-height:1;cursor:pointer;padding:6px 10px;border-radius:8px}
+.sheet .x:hover{color:var(--ink);background:var(--raise2)}
+.qrbox{display:grid;place-items:center;gap:10px;padding:12px;border-radius:14px;background:#fff;
+  border:1px solid var(--line2);margin-bottom:12px}
+.qrbox img{width:190px;height:190px;display:block}
+.codebig{font:700 30px/1 "Spline Sans Mono",monospace;letter-spacing:9px;text-align:center;color:var(--accent);padding:10px 0 4px}
+.codettl{text-align:center;font:600 11px/16px "Instrument Sans",sans-serif;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--faint)}
+.divider{display:flex;align-items:center;gap:10px;color:var(--faint);font-size:11px;margin:12px 0}
+.divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
+.joinrow{display:flex;gap:8px}
+.joinrow input{flex:1;text-align:center;font:700 20px/1 "Spline Sans Mono",monospace;letter-spacing:6px;
+  background:var(--sunken);border:1px solid var(--line);border-radius:10px;color:var(--ink);padding:12px 8px;outline:none}
+.joinrow input:focus{border-color:var(--accent)}
+.msg{font-size:12px;margin-top:10px;padding:9px 11px;border-radius:9px}
+.msg.err{color:var(--bad);background:var(--badbg);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent)}
+.msg.info{color:var(--dim);background:var(--raise2);border:1px solid var(--line)}
+.msg.ok{color:var(--ok);background:var(--okbg);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent)}
+.scanwrap{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:1/1;margin-bottom:12px}
+.scanwrap video{width:100%;height:100%;object-fit:cover;display:block}
+.scanframe{position:absolute;inset:16%;border:2px solid var(--accent);border-radius:14px;
+  box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.reqrow{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--raise2);
+  border:1px solid var(--line);margin-bottom:12px}
+.reqrow .av{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;
+  background:var(--tint);border:1px solid var(--line2)}
+.reqrow .av svg{width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:1.8}
+.reqrow b{display:block;font:600 14px/20px "Instrument Sans",sans-serif;color:var(--ink)}
+.reqrow small{color:var(--dim);font-size:11.5px}
+.sheet .actions{display:flex;gap:9px;margin-top:6px}
+.sheet .actions button{flex:1;min-height:44px}
+button.danger{border:1px solid color-mix(in srgb,var(--bad) 45%,transparent);background:var(--badbg);
+  color:var(--bad);border-radius:10px;padding:10px 16px;font:600 13.5px/20px "Instrument Sans",sans-serif;cursor:pointer}
+button.subtle{border:1px solid var(--line2);background:var(--raise2);color:var(--ink);
+  border-radius:10px;padding:10px 16px;font:600 13.5px/20px "Instrument Sans",sans-serif;cursor:pointer;min-height:44px}
+button.ghost{border:1px solid var(--line2);background:var(--raise2);color:var(--ink);font:600 12px/16px "Instrument Sans",sans-serif;
+  padding:8px 11px;border-radius:9px;cursor:pointer;min-height:36px}
+.toast{position:fixed;left:50%;top:10px;transform:translate(-50%,-12px);z-index:90;background:var(--raise);
+  border:1px solid color-mix(in srgb,var(--accent2) 40%,var(--line));color:var(--ink);
+  padding:8px 13px;border-radius:999px;font:600 11.5px/16px "Instrument Sans",sans-serif;
+  box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.2s;max-width:min(92vw,360px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* phone: the design's room -> chat flow */
+@media (max-width:1023px){
+  .app{max-width:100%}
+  #roomRail.dz-hide-on-phone{display:none}
+  #workspace.dz-hide-on-phone{display:none}
+  .dz-stream-inner{max-height:none}
+  .dz-btn-primary{min-width:96px}
+}
+@media (max-width:560px){
+  /* the supplied mobile chat sizes bubbles at 85% of the column, the desktop one at 460px */
+  .item{width:100%;max-width:85%;padding:12px;border-radius:12px}
+  .me .rename{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* empty-state line under the orbit — the design's "No devices yet" card, in flow so it can
+   never overlap a peer on a tall phone */
+.dz-empty-hint{margin:2px 0 10px;padding:9px 12px;border-radius:8px;text-align:center;
+  background:var(--raise2);border:1px solid var(--line);color:var(--dim);
+  font:600 11.5px/16px "Instrument Sans",sans-serif}
+.dz-empty-hint[hidden]{display:none}
+/* the rail already carries a full-width "Link a device" button on phones */
+@media(max-width:520px){.pairbtn{display:none}}
+
+/* composer row: field and Send share one line at every width, as in the design */
+.dz-composer-row{display:flex;align-items:stretch;gap:10px}
+.dz-composer-row>.pane{flex:1 1 auto;min-width:0}
+.dz-composer-row .dz-btn-primary{flex:0 0 auto;align-self:stretch;min-width:84px}
+#composerFoot{margin:0}
+@media(max-width:520px){
+  .dz-composer-row{gap:8px}
+  .dz-composer-row .dz-btn-primary{min-width:72px;padding:10px 14px}
+}
+
+/* inline link glyph (an emoji renders as tofu on a bare Android font stack) */
+.url-glyph{display:inline-flex;flex:0 0 auto;color:var(--accent)}
+.url-glyph svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round}
+
+/* the connection chip is a notification, not a permanent badge: keep it above the peers,
+   narrow enough to never sit on top of one, and let it fade (app.js hides it after ~4s) */
+@media(min-width:521px){
+  .connbar{max-width:calc(100% - 150px);overflow:hidden;text-overflow:ellipsis;justify-content:center}
+}
+
+/* brand row must never push a phone sideways: the wordmark may truncate, the chips may not
+   (an overflowing fixed-width page also dragged the fixed panels off-centre) */
+.dz-brandrow{min-width:0}
+.dz-brandrow .dz-headline{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dz-brandrow .dz-body-sm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:460px){
+  /* the tagline costs the wordmark a third of its width — drop it, keep the name whole */
+  .dz-brandrow .dz-body-sm{display:none}
+  .dz-brandrow #statusText{max-width:92px;overflow:hidden;text-overflow:ellipsis}
+  .dz-brandrow .dz-e2e{padding:4px 6px}
+  .dz-brandrow .dz-e2e span{display:none}
+  .dz-brandrow{gap:6px}
+}
+
+/* ---- phone: the chat view is a full-height screen, not a card floating in dead space ---- */
+@media (max-width:1023px){
+  .app{min-height:calc(100dvh - 24px);align-items:stretch}
+  #workspace{flex:1 1 auto;min-height:calc(100dvh - 24px)}
+  #roomRail{flex:1 1 auto}
+}
+/* the widget button is a floating pill at the top-right; on a phone that lands on top of the
+   chat header's activity counter or the brand row, so shrink it and lift it clear */
+@media(max-width:560px){
+  .launch{transform:scale(.82);transform-origin:top right;opacity:.9}
+  /* reserve the top-right corner so the launcher never sits on the activity counter */
+  #workspace > header,.dz-brandrow{padding-right:44px}
+}
+
+/* the rail header has room at desktop widths: let the wordmark keep its full size */
+@media(min-width:1024px){
+  .dz-brandrow .dz-headline{font-size:20px}
+  .dz-brandrow{gap:10px}
+}
+
+/* rail header at desktop widths: keep "DropZone" whole — the chips shrink, not the name */
+@media(min-width:1024px){
+  .dz-brandrow>div:first-child{flex:0 0 auto;min-width:0}
+  .dz-brandrow .dz-headline{white-space:nowrap;overflow:visible;text-overflow:clip}
+  .dz-brandrow .dz-brandright{gap:8px;flex:0 1 auto;min-width:0}
+  .dz-brandrow .status{max-width:150px}
+  .dz-brandrow .status #statusText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+
+/* ===================== workspace header (design) =====================
+   flex-wrap items-center justify-between gap-16 pb-16 border-b, avatar 40px,
+   title 16/22 + "· Direct Mesh", meta in mono-xs.
+   ==================================================================== */
+.dz-ws-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:16px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.dz-ws-id{display:flex;align-items:center;gap:16px;min-width:0}
+.dz-ws-names{display:flex;flex-direction:column;min-width:0}
+.dz-ws-titlerow{display:flex;align-items:center;gap:8px;min-width:0}
+.dz-ws-titlerow .dz-title-md{font:700 16px/22px "Red Hat Text",sans-serif;letter-spacing:-.1px}
+.dz-ws-activity{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+/* the supplied header avatar: a neutral surface-container chip, on-surface-variant glyph */
+#targetAvatar{width:40px;height:40px;border-radius:999px;display:flex;align-items:center;
+  justify-content:center;flex:0 0 auto;background:var(--raise2);border:1px solid var(--line);
+  color:var(--dim)}
+#targetAvatar svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9}
+
+/* ============== empty workspace state (design: "No device selected") ============== */
+.dz-ws-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;gap:16px;padding:24px 20px}
+.dz-ws-empty[hidden]{display:none}
+.dz-empty-icon{width:56px;height:56px;border-radius:999px;display:flex;align-items:center;
+  justify-content:center;background:var(--raise2);border:1px solid var(--line);color:var(--dim)}
+.dz-empty-icon svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round}
+.dz-empty-copy{display:flex;flex-direction:column;gap:6px;max-width:360px}
+.dz-empty-copy h3{font:700 16px/22px "Red Hat Text",sans-serif;letter-spacing:-.1px;margin:0;color:var(--ink)}
+.dz-empty-copy p{font:400 14px/20px "Instrument Sans",sans-serif;margin:0;color:var(--dim);text-wrap:pretty}
+.dz-empty-cta{width:auto;padding:8px 16px;font:600 12px/16px "Instrument Sans",sans-serif}
+
+@media (max-width:560px){
+  .dz-ws-empty{padding:16px 8px;gap:12px}
+  .dz-empty-icon{width:48px;height:48px}
+  .dz-ws-header{gap:8px;padding-bottom:12px}
+  .dz-ws-id{gap:10px}
+  .dz-ws-activity .dz-label-sm{display:none}
+}
+
+/* phones: the pill must keep the word "online" and ellipsis the peer name,
+   otherwise the roster header reads "…ver O…" */
+@media(max-width:560px){
+  .dz-brandrow .status{min-width:0;max-width:none}
+  .dz-brandrow .status #statusText{max-width:74px}
+}
+
+/* design: the composer rests (0.6 opacity, non-interactive) until a device is picked */
+.dz-composer.is-resting{opacity:.6}
+.dz-composer.is-resting .dz-field textarea{cursor:not-allowed}
+
+/* design: the pairing sheet is a centred sheet that is TALLER than a 790px window —
+   it must cap its height and scroll inside, so the code, the input and the buttons
+   are all reachable without the page moving. */
+.modal{align-items:center;justify-content:center}
+.dz-pair-sheet{max-height:min(92dvh,92vh,760px);overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:var(--line2) transparent;margin:auto}
+.dz-pair-sheet::-webkit-scrollbar{width:8px}
+.dz-pair-sheet::-webkit-scrollbar-thumb{background:var(--line2);border-radius:99px}
+@media(max-height:860px){
+  .dz-pair-sheet{gap:10px}
+  .dz-pair-sheet .qrbox{padding:10px}
+  .dz-pair-sheet .qrbox canvas,.dz-pair-sheet .qrbox img{max-height:210px;width:auto;height:auto}
+  .dz-pair-sheet .codebig{font-size:34px;letter-spacing:8px}
+}
+
+/* ======================= pairing sheet (design) =======================
+   max-w 460, p-24, gap-24; header = 40px tile + title/meta + close;
+   the QR card is a 112px white tile beside the code; then the enter-code row.
+   ==================================================================== */
+.dz-pair-sheet{width:min(460px,100%);padding:24px;display:flex;flex-direction:column;gap:20px;
+  border-radius:20px;background:var(--raise);border:1px solid var(--line2)}
+.dz-pair-sheet .dz-pair-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.dz-pair-id{display:flex;align-items:center;gap:8px;min-width:0}
+.dz-pair-tile{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  flex:0 0 auto;background:var(--tint);border:1px solid color-mix(in srgb,var(--accent2) 50%,var(--line));
+  color:var(--accent)}
+.dz-pair-tile svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dz-pair-names{display:flex;flex-direction:column;gap:1px;min-width:0}
+.dz-pair-names h2{margin:0;font:700 16px/22px "Red Hat Text",sans-serif;letter-spacing:-.1px;color:var(--ink)}
+.dz-x-btn{width:32px;height:32px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;
+  flex:0 0 auto;background:var(--raise2);border:1px solid var(--line);color:var(--dim);cursor:pointer}
+.dz-x-btn:hover{color:var(--ink);border-color:var(--accent)}
+.dz-x-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+
+/* the sheet's own segmented tabs, a touch smaller than the composer's */
+.dz-seg-sm{padding:2px;align-self:flex-start;gap:0;border-radius:999px}
+.dz-seg-sm .dz-seg-btn{padding:6px 16px;border-radius:999px;font:600 12px/16px "Instrument Sans",sans-serif;
+  display:inline-flex;align-items:center;gap:6px;background:transparent;border:0;color:var(--dim);cursor:pointer}
+.dz-seg-sm .dz-seg-btn.is-on{background:var(--accent2);color:var(--on-accent)}
+.dz-seg-sm .dz-seg-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+
+.dz-pair-panel{display:flex;flex-direction:column;gap:16px}
+.dz-pair-panel[hidden]{display:none}
+.dz-pair-card{display:flex;align-items:center;gap:20px;padding:16px;border-radius:16px;
+  background:var(--raise2);border:1px solid var(--line)}
+.dz-qr-tile{width:112px;height:112px;flex:0 0 auto;border-radius:8px;background:#fff;padding:8px;
+  display:flex;align-items:center;justify-content:center;border:1px solid #DCE3EE;overflow:hidden}
+.dz-qr-img{width:100%;height:100%;display:block;image-rendering:pixelated}
+.dz-pair-code{display:flex;flex-direction:column;gap:8px;min-width:0;flex:1 1 auto}
+.dz-pair-coderow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dz-pair-codeval{font:500 20px/26px "Spline Sans Mono",monospace;letter-spacing:.18em;
+  color:var(--ink);font-variant-numeric:tabular-nums}
+.dz-pair-enter{display:flex;flex-direction:column;gap:8px}
+.dz-pair-enterrow{display:flex;align-items:stretch;gap:10px}
+.dz-field-inline{flex:1 1 auto;min-width:0;display:flex;align-items:center;padding:10px 14px;
+  border-radius:8px;border:1px solid var(--line);background:var(--sunken)}
+.dz-field-inline input{width:100%;border:0;background:transparent;padding:0;color:var(--ink);
+  font:400 13px/20px "Spline Sans Mono",monospace;letter-spacing:.16em;outline:none}
+.dz-field-inline input::placeholder{color:var(--faint)}
+.dz-scan-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  height:208px;width:100%;border-radius:16px;cursor:pointer;
+  background:var(--sunken);border:1px solid var(--line);color:var(--dim)}
+.dz-scan-tile:hover{border-color:var(--accent)}
+.dz-scan-frame{width:128px;height:128px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  border:2px dashed var(--accent2);color:var(--accent)}
+.dz-scan-frame svg{width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round}
+
+@media(max-width:560px){
+  .dz-pair-sheet{padding:16px;gap:16px;border-radius:16px}
+  .dz-pair-card{gap:12px;padding:12px}
+  .dz-qr-tile{width:88px;height:88px}
+  .dz-pair-codeval{font-size:17px;letter-spacing:.12em}
+}
+
+/* the design's own input markup has no focus ring: keep that true inside the pairing sheet */
+#pairModal input:focus,#pairModal input:focus-visible{outline:none!important;box-shadow:none!important}
+
+/* the supplied empty state carries Tailwind display utilities, so [hidden] needs to win */
+#wsEmpty[hidden]{display:none!important}
+
+/* the middle band is either the empty state or the activity stream (design order:
+   header -> empty/stream -> composer, with justify-between on the column) */
+#streamSection[hidden]{display:none!important}
+#wsEmpty{flex:1 1 auto}
+
+/* ===== no-device state: the workspace IS the supplied <main> markup =========
+   When nothing is selected the design's own three children (header / empty /
+   resting composer) render as the card, so there is nothing of mine to differ.
+   =========================================================================== */
+#workspace.is-design-empty{background:transparent!important;border:0!important;padding:0!important;
+  gap:0!important;box-shadow:none!important}
+#workspace.is-design-empty>#wsEmptyDesign{display:flex}
+#workspace.is-design-empty>header,
+#workspace.is-design-empty>#streamSection,
+#workspace.is-design-empty>#wsEmpty,
+#workspace.is-design-empty>#composer{display:none!important}
+#wsEmptyDesign[hidden]{display:none!important}
+
+/* the ported composer keeps the design's resting behaviour */
+#composer.is-resting{opacity:.6}
+#composer.is-resting #textInput{cursor:not-allowed}
+#composer.is-resting #sendBtn{cursor:not-allowed}
+
+/* the design's self plate must show its glyph, never a black blob */
+#meAvatar{color:var(--accent);overflow:hidden}
+#meAvatar svg{display:block;max-width:60%;max-height:60%}
+
+/* the ported shell is a flex column: the empty state must not push the composer out of the card */
+#wsEmpty{flex:1 1 auto;min-height:0}
+#wsEmpty[hidden]{display:none!important}
+#composer{flex:0 0 auto}
+
+/* The supplied shell hard-codes min-h-[1024px]; on a 790px laptop that pushed the composer
+   below the fold. Keep the design's structure, let the app scale to the window. */
+.relative.z-10[class*="max-w-\[1280px\]"]{min-height:calc(100dvh - 24px)}
+/* One desktop viewport, no dead space.
+   The design's document is min-h-[1024px]; on a 790px laptop that produced a card that ended
+   mid-screen and a long empty strip below it that you could scroll into. Cap the shell at the
+   viewport instead: both cards stretch to the window, the rail scrolls inside itself when it
+   is taller than the window, and there is nothing blank to scroll to. */
+@media (min-width:1024px){
+  html,body{height:100%;overflow:hidden}
+  [data-stitch-vh]{min-height:0!important;height:100dvh;overflow:hidden}
+  .relative.z-10[class*="max-w-\[1280px\]"]{height:100%;min-height:0}
+  .relative.z-10[class*="max-w-\[1280px\]"] > aside,
+  .relative.z-10[class*="max-w-\[1280px\]"] > main{min-height:0;height:100%}
+  #roomRail{overflow-y:auto;overscroll-behavior:contain}
+}
+
+/* the supplied resting composer: dimmed, "Select a device first" */
+#composer.is-resting{opacity:.6}
+#composer.is-resting input{cursor:not-allowed}
+
+/* The rail keeps the supplied design's own metrics at every desktop height: 20px padding,
+   20px gaps, 10px roster rows. A 790px window simply runs past the viewport, exactly as the
+   design's own min-h-[1024px] document does — never shrink the design to fit a screenshot. */
+
+/* Short desktop windows: the design's rail needs ~760px of height. Reclaim it from the
+   shell's vertical padding only — the rail keeps the design's own 20px padding, 20px gaps
+   and 10px roster rows, so nothing inside the rail is resized to fit. */
+@media (min-width:1024px) and (max-height:900px){
+  [data-stitch-vh]{padding-top:8px;padding-bottom:8px}
+}
+
+/* ---------- phones ----------
+   The supplied desktop design lays the orbit out on a fixed 360x230 canvas. On a 360-418px
+   phone that canvas is wider than the card, so the far node ("Cobalt Wren") was cut off at
+   the right edge. Scale the design's own canvas down to the card instead of re-laying it
+   out: the artwork, the coordinates and the sample peers stay exactly the design's. */
+@media (max-width:560px){
+  /* Scale the design canvas to the card width (the card is never 360px on a phone) so nothing
+     is cut off at the right, and centre the artwork inside the card instead of leaving the
+     leftover width as a margin on both sides — on a 360px phone the orbit read as off-centre. */
+  /* the card is 100vw - 84px wide on a phone; the design canvas is a fixed 360x230, so shrink
+     it with `zoom` (which also shrinks its layout box, keeping it centred in the card) rather
+     than a transform (which would leave the box 360px wide and push it off to the right). */
+  /* the app fits the design's 360x230 canvas to the card exactly (app.js: fitOrbit), which
+     with the canvas's own mx-auto keeps it dead centre at every phone width */
+  #roomRail [class*="w-[360px]"][class*="h-[230px]"]{margin-left:auto;margin-right:auto;flex-shrink:0}
+  /* Keep the whole orbit card at its natural height inside the rail's constrained flex column.
+     Otherwise short phone viewports flex-shrink the 230px canvas and clip the lower ring. */
+  #stage{flex-shrink:0;min-height:230px}
+  #roomRail .rounded-lg:has(#stage){flex-shrink:0;min-height:max-content}
+  #roomRail [class*="w-[360px]"][class*="h-[230px]"] + div,
+  #roomRail .lonely{transform-origin:top center}
+  /* and the room view fills a phone: the rail scrolls inside itself, never the page */
+  #roomRail{max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+}
+
+/* Resting states must not inherit the "nothing to send yet" fade. Once a conversation is
+   live the composer and its chat card are fully legible in both themes — the design's
+   opacity-60 belongs to the empty room only. */
+#composer:not(.is-resting){opacity:1}
+.item .note,.item .title,.item .foot .when{color:var(--ink)}
+.item .foot{color:var(--dim)}
+#streamSection:not([hidden]) .item{opacity:1}
+
+/* The selected tab is the design's primary-container chip: #3864E6 with white text in BOTH
+   themes (the supplied files define light and dark primary-container identically). The port
+   had made it a neutral raise colour, which is why the selected tab looked nothing like the
+   design when a device was connected. */
+#composer [role="tab"][aria-selected="false"]{background:transparent;color:var(--dim)}
+#composer [role="tab"][aria-selected="true"]{background:var(--accent2);color:#fff}
+#composer #sendBtn:disabled,
+#composer button[disabled]{background:var(--raise2);color:var(--dim);cursor:not-allowed}
+#composer #sendBtn:not(:disabled){background:var(--accent);color:#fff}
+
+/* the empty room list: the design's room, with nothing in it yet */
+.roster-empty{margin:6px 2px;padding:12px;border-radius:10px;text-align:center;
+  background:var(--raise2);border:1px dashed var(--line);color:var(--dim);
+  font:500 13px/19px "Instrument Sans",system-ui,sans-serif}
+
+/* the design's min-h-[1024px] is a desktop canvas; on a phone it left an empty strip below the
+   card to scroll into. One viewport is the phone screen. */
+@media (max-width:1023px){
+  [data-stitch-vh]{min-height:100dvh!important}
+}
+
+/* access-consent overlay: the supplied screen IS the prompt, so show/hide on [hidden] only
+   and let its own Tailwind classes lay it out. */
+#consent-overlay[hidden]{display:none!important}
+#consent-overlay .material-symbols-outlined{line-height:1}
+
+/* ---------- connected orbit (the supplied "local orbit when connected" screen) ----------
+   A live link shows the design's own language: a primary ring around the peer, the design's
+   check badge on it, a glowing dashed beam from the centre and a photon travelling along it.
+   Nearby-but-not-connected peers stay plain outlines. */
+#stage .peer-ring.is-live{border-width:2px;border-color:var(--accent)!important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+#stage .peer-badge-live{background:var(--accent);border:1px solid var(--surface);
+  color:#fff;border-radius:999px;width:16px;height:16px;display:flex;align-items:center;
+  justify-content:center;right:-3px;bottom:-3px;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent)}
+#stage .peer-badge-live svg{width:9px;height:9px;stroke:#fff;stroke-width:3.2;fill:none;
+  stroke-linecap:round;stroke-linejoin:round}
+#stage .link-beam{stroke:var(--accent);stroke-width:3.5;stroke-dasharray:5 5;stroke-linecap:round;
+  filter:drop-shadow(0 0 2.5px var(--accent)) drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 55%,transparent));
+  animation:beamFlow 1.5s linear infinite}
+#stage .peer-halo{stroke:var(--accent);stroke-opacity:.55;stroke-width:1.25;stroke-dasharray:3 4;
+  fill:none}
+#stage .photon{fill:var(--accent);filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 80%,transparent))}
+/* beamFlow is defined once, above, in the connected-orbit block */
+
+@media (prefers-reduced-motion:reduce){#stage .link-beam{animation:none}#stage .photon{display:none}}
+
+/* ---------- peer nodes on the rings ----------
+   Two things were wrong with the live node: the design's own check badge and our "hang up"
+   control were drawn on top of each other, and the node was not sitting on a ring. One badge
+   (the design's check), one disconnect control placed clear of it, and the node is snapped
+   onto the middle ring (radius 77 on the design's 360x230 canvas) instead of a hand-tuned
+   spot. */
+#stage .peer .linked{right:-4px;bottom:-4px;width:18px;height:18px;border-radius:999px;
+  background:var(--accent);border:1.5px solid var(--surface);display:flex;align-items:center;
+  justify-content:center;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 22%,transparent)}
+#stage .peer .linked svg{width:10px;height:10px;stroke:#fff;stroke-width:3.2;fill:none;
+  stroke-linecap:round;stroke-linejoin:round}
+#stage .peer .hangup{left:-6px;top:-6px;right:auto;bottom:auto;width:17px;height:17px;
+  border-radius:999px;background:var(--bad);border:1.5px solid var(--surface);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--bad) 22%,transparent)}
+#stage .peer .hangup svg{width:9px;height:9px;stroke:#fff;stroke-width:3.2}
+
+/* hang-up: the design's 28px icon button, beside the device name in the workspace header */
+.header-hangup{flex:0 0 auto;width:24px;height:24px;border-radius:6px;display:inline-flex;
+  align-items:center;justify-content:center;background:transparent;border:1px solid var(--line);
+  color:var(--dim);cursor:pointer;transition:color .12s,border-color .12s}
+.header-hangup:hover{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.header-hangup svg{width:12px;height:12px;stroke:currentColor;stroke-width:2.2;fill:none;
+  stroke-linecap:round}
+/* the old per-peer link lines are replaced by the design's single glowing beam */
+#links{display:none}
+
+/* ---------- phones: the composer, one line ----------
+   The supplied composer is a desktop row: tab pill + "Add a file…" hint, then input + Send.
+   In a 360px window that row broke into three lines and squeezed the input to ~130px. On a
+   phone the same parts are stacked in the same order instead — pill row, then the field with
+   Send beside it — so nothing is cut and the field gets the width. */
+@media (max-width:560px){
+  /* row 1: the pill row, with its hint allowed to wrap under itself, never to squeeze the pill */
+  #composer > div:first-child{align-items:center;gap:10px}
+  #composer [role="tablist"]{flex:0 0 auto;flex-wrap:nowrap}
+  #composer [role="tablist"] button{padding:5px 11px;font-size:12px;line-height:18px;white-space:nowrap}
+  #composer [role="tablist"] span{font-size:12px;white-space:nowrap}
+  #composer #sendHint{flex:1 1 auto;min-width:0;font-size:11.5px;line-height:15px;text-align:right}
+  /* row 2: the field takes the width, Send keeps its own size */
+  #composer > div:nth-child(2){gap:8px}
+  #composer #panel-text,#composer #panel-files{min-width:0;padding:9px 12px}
+  #composer #textInput{font-size:13.5px}
+  #composer #sendBtn{flex:0 0 auto;padding:9px 15px;font-size:13px;white-space:nowrap}
+  #composer #composerFoot{font-size:10.5px;line-height:14px}
+}
+
+/* phones: give the workspace (and so the composer and the chat cards) the width the shell was
+   spending on desktop padding */
+@media (max-width:560px){
+  main{padding-left:12px!important;padding-right:12px!important}
+  #composer{padding:12px}
+}
+
+/* ---------- phones: the supplied mobile chat is this simple ----------
+   The design's mobile screen carries the tab pill, then the field with Send — no hint line
+   beside the pill and no character-count footer. Both are desktop affordances here. */
+@media (max-width:768px){
+  #composer #sendHint{display:none!important}
+  #composer #composerFoot{display:none!important}
+  #composer > div:first-child{justify-content:flex-start}
+  #composer #panel-text,#composer #panel-files{padding:12px 14px}
+  #composer #textInput{font-size:14px}
+  #composer #panel-text{min-height:48px}
+  #composer #sendBtn{padding:11px 22px;font-size:14px}
+}
+
+/* phones: the header is a single title row, as in the supplied mobile chat */
+@media (max-width:768px){
+  .dz-ws-title-wrap{align-items:center}
+  #wsHeader > p.font-mono,#targetMeta{display:none!important}
+  #wsHeader{padding-bottom:8px}
+  #targetName{font-size:19px}
+  #targetState{font-size:12px}
+}
+
+/* phones: one title row, no ACTIVITY pill, no divider — the supplied mobile chat header */
+@media (max-width:768px){
+  #activityChip{display:none!important}
+  #wsHeader > div:first-child{flex:1 1 auto;min-width:0}
+  #wsHeader .dz-title-row{min-width:0}
+}
+
+/* ---------- phones: the orbit keeps only the design's node anatomy ----------
+   At 360px the kind line ("COMPUTER") under each name ran into the centre node and the
+   labels of opposite peers nearly touched. The supplied connected orbit shows a node as
+   avatar + name, so the kind line is desktop-only and the labels are one notch smaller. */
+@media (max-width:560px){
+  #stage .peer .kind{display:none}
+  #stage .peer .nm{font-size:10.5px;line-height:14px;padding:0 6px;max-width:88px}
+  #stage .peer .drop-hint{font-size:9px}
+}
+
+/* ---------- phones: the chat header must never run off the card ----------
+   Measured on a real 360px phone: back arrow + device icon + name + "· Connected" + the
+   hang-up ✕ added up to more than the card, so the name and the ✕ were clipped at the edge.
+   The row is now a single line that gives the space to the name and lets it ellipsis, with
+   the state and the ✕ pinned to the right. */
+@media (max-width:768px){
+  #wsHeader{gap:8px;min-width:0}
+  #wsHeader > div:first-child{flex:1 1 auto;min-width:0;overflow:hidden}
+  /* name on the first line, its state on the second: with one long line the phone clipped
+     both ends of the name (it showed "by Panda") */
+  #wsHeader .dz-ws-title-wrap{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;
+    min-width:0;overflow:hidden;gap:0;line-height:1.15}
+  #wsHeader .dz-title-row{flex-direction:column;align-items:flex-start;flex-wrap:nowrap;
+    min-width:0;max-width:100%;width:100%;gap:0;overflow:hidden;
+    flex:1 1 auto;align-self:stretch}
+  #wsHeader .dz-ws-title-wrap{max-width:100%;flex:1 1 auto;min-width:0}
+  #targetName{flex:0 1 auto;min-width:0;max-width:100%;font-size:15px;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;align-self:stretch;letter-spacing:-.15px}
+  #targetState{flex:0 0 auto;font-size:11.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #headerHangup{flex:0 0 auto;margin-left:auto;align-self:flex-start;width:26px;height:26px;
+    border-radius:8px;background:var(--surface);position:relative;z-index:2}
+  #wsHeader .w-9,#wsHeader .w-10{flex:0 0 auto}
+}
+
+/* ---------- phones: the toast must not eat the header ----------
+   On a 360px phone a two-line toast sat on top of the chat header (it covered the device
+   name and the hang-up). The design's own phone shell leaves that space free, so the toast
+   is shorter, narrower and anchored higher. */
+@media (max-width:560px){
+  #toast{top:6px;max-width:min(88vw,300px);font-size:11px;line-height:15px;padding:6px 11px;
+    border-radius:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+
+/* ---------- phones: the supplied dropzone_mobile_chat shell ----------
+   The mobile design is not the desktop screen squeezed down: its viewport is only as tall as
+   it needs to be, its two cards (room, chat) are 12px-padded with a 14px gap, and the chat
+   card is framed exactly at the screen height so the home indicator never lands on the
+   composer. Same classes and order as the design; phone metrics only. */
+/* The design's phone frame is p-3 (12px) around the card and p-gutter-md (16px) inside it —
+   not page padding + card padding + stream padding stacked into a thick border. */
+@media (max-width:1023px){
+  #roomRail, #workspace{padding:16px!important;border-radius:12px!important}
+  #workspace{height:calc(100dvh - 24px - env(safe-area-inset-bottom,0px));
+    min-height:calc(100dvh - 24px - env(safe-area-inset-bottom,0px))}
+  #roomRail{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}
+  .app{padding:12px}
+}
+
+/* ---------- phones: the design's pair, a filled field and a primary Send ----------
+   In dropzone_mobile_chat both controls are the same height, the field is filled with the
+   lowest surface and the Send is the design's primary-container filled button (light
+   #3864E6, dark #8FB0FF) — not bare text on the composer background. */
+@media (max-width:768px){
+  #composer > div:nth-child(2){align-items:stretch}
+  #composer #panel-text,#composer #panel-files{
+    min-height:46px;background:var(--sunken);border-color:transparent;border-radius:8px}
+  #composer #fileCount{color:var(--dim);font-size:13px}
+  #composer #sendBtn{min-height:46px;border-radius:8px;font-size:13.5px;font-weight:700;
+    padding:0 20px;letter-spacing:.1px}
+  #composer #sendBtn:disabled{background:var(--sunken);color:var(--faint);opacity:1}
+  #composer #sendBtn:not(:disabled){background:var(--accent2);color:#fff}
+}
+
+/* ---------- disconnect lives on the device row ----------
+   The connected row used to end with SEND; the ✕ that closes the link was up in the chat
+   header, where it crowded the name. It now belongs to the device it disconnects, right
+   beside that device's action, and it never triggers the row's own tap. */
+.roster-btn{position:relative}
+
+/* Phone roster rows: keep the icon, two-line device label, and trailing action on one calm,
+   centered grid with a compact tap target; prevent the text column from adding stray width. */
+@media (max-width:560px){
+  #roster .roster-btn{min-height:60px;padding:8px 10px!important;gap:8px!important}
+  #roster .roster-btn>div:first-child{flex:1 1 auto;min-width:0;gap:10px!important}
+  #roster .roster-btn>div:first-child>div:last-child{flex:1 1 auto;min-width:0;gap:1px!important}
+  #roster .roster-btn>div:first-child>div:last-child>span:first-child{font-size:14px;line-height:18px}
+  #roster .roster-btn>div:first-child>div:last-child>span:last-child{font-size:12px;line-height:17px}
+  #roster .roster-btn>span:last-child{flex:0 0 auto;min-width:46px;margin-left:6px;text-align:right}
+}
+.row-hangup{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  width:26px;height:26px;margin-left:2px;padding:0;border-radius:7px;cursor:pointer;
+  background:transparent;border:1px solid var(--line);color:var(--dim);
+  transition:color .12s,border-color .12s}
+.row-hangup:hover{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,var(--line))}
+.row-hangup svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+@media (max-width:560px){.row-hangup{width:30px;height:30px;border-radius:8px}}
+
+/* long device names in the placeholder end with an ellipsis instead of a cut letter */
+#composer #textInput{text-overflow:ellipsis}
+
+/* ---------- phones: the chat scrolls inside its card ----------
+   Measured on a real phone with six bubbles: the stream section grew to 808px inside a 673px
+   card, pushed the composer to 946px, and the whole page scrolled instead — the header went
+   off the top and the composer hung outside the card. The design pins the header on top, the
+   stream in the middle and the composer at the bottom, so the card is a column with a
+   scrolling middle section and the page itself never scrolls. */
+@media (max-width:1023px){
+  #workspace{overflow:hidden}
+  #streamSection{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;display:flex;flex-direction:column;
+    justify-content:flex-start;align-items:stretch;gap:14px;padding-top:2px}
+  #streamSection[hidden]{display:none}
+  #stream{flex:0 0 auto}
+  #composer{flex:0 0 auto}
+  html,body{overflow-x:hidden}
+}
+
+/* ---------- phones: no dead gap between the chat and the input ----------
+   The card's column used to put a 16px gutter under the stream and the composer floated in
+   it as its own rounded card, so a two-message conversation had a large empty strip above the
+   input. Modern chat apps pin the newest message just above the composer and let the composer
+   sit flush at the bottom of the card, separated by a hairline instead of a gap. */
+@media (max-width:1023px){
+  #workspace{gap:0}
+  /* Keep the scroll container at flex-start: with justify-content:flex-end the overflow
+     runs off the TOP of the box and can no longer be scrolled back to — that is exactly
+     why the chat stopped scrolling. The bottom-anchor is done with margin-top:auto on the
+     first bubble, which keeps short conversations low and long ones fully scrollable. */
+  #streamSection{justify-content:flex-start;padding-bottom:0}
+  #stream{width:100%;min-height:0;justify-content:flex-start}
+  /* bottom-anchor a SHORT conversation with an auto margin on the first bubble. Never
+     justify-content:flex-end — with taller content that spills below and under the composer
+     (or above the scroll origin, which cannot be scrolled back to). auto margin resolves to 0
+     as soon as the content is taller than the box. */
+  #stream > .item:first-child{margin-top:auto;flex-shrink:0}
+  #stream > .item:last-child{margin-bottom:0}
+  /* The design's composer is its OWN rounded card (rounded-lg, border, surface-container)
+     inside the chat card, not a strip fused to the bottom edge. Keep that anatomy — the
+     user asked for the supplied rounded design to stay. The stream still scrolls above it. */
+  #composer{margin:10px 0 0;border-radius:12px;border:1px solid var(--line);
+    background:var(--raise);padding:10px;box-shadow:none}
+  #workspace .dz-empty-state{margin-bottom:0}
+}
+
+/* the connected device's row is the design's tinted "Selected Peer" row */
+.roster-btn .row-check{flex:0 0 auto}
+
+/* ---------- desktop: the stream scrolls inside the workspace too ----------
+   With many messages the stream section grew past the card on a desktop as well, so the last
+   bubbles ran under the composer and the screenshot's "T" bubble was cut by the composer at
+   the bottom of the page. The design's workspace is a column — header, scrolling stream,
+   composer — and the same holds here. */
+@media (min-width:1024px){
+  #workspace{overflow:hidden;gap:0}
+  /* no dead band between the newest message and the composer */
+  #streamSection{padding-bottom:0}
+  #stream{min-height:0;justify-content:flex-start}
+  #stream > .item{flex-shrink:0}
+  #stream > .item:first-child{margin-top:auto}
+  #stream > .item:last-child{margin-bottom:0}
+  #composer{margin-top:0}
+  #streamSection{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+    display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:14px}
+  #streamSection[hidden]{display:none}
+  #stream{flex:0 0 auto;min-height:0}
+  #composer{flex:0 0 auto}
+}
+
+/* a bubble is as wide as its content, up to the design's 460px — not 460px of empty space
+   around three characters. The .body/.note-row must pass the intrinsic width up. */
+/* --- chat anatomy, the design's own bubble ---
+   A bubble is as wide as its content, up to the design's ceiling (460px on desktop, 85% on a
+   phone) and it sits on ITS side: incoming on the left, outgoing on the right. A full-width
+   column for every message is what made a two-line conversation look like a list of rows
+   rather than a chat. */
+.item{width:fit-content;max-width:460px;min-width:0}
+.item .body,.item .note-row{max-width:100%;min-width:0}
+.item .note{min-width:0}
+/* the foot line spreads across the bubble that the content defined, without widening it */
+.item .foot{width:100%;min-width:0}
+
+/* ---------- layout of the stream, by anatomy not by id ----------
+   The design's sample markup is hydrated at runtime; some shells mount the stream inside a
+   wrapper of their own. Anchor on the stream itself so bottom-anchoring and scrolling apply
+   whatever the wrapper is called. The first bubble gets margin-top:auto (a short
+   conversation sits above the composer); once the content is taller than the box that auto
+   margin is 0 and the section scrolls — justify-content:flex-end would hide the overflow. */
+#workspace{display:flex;flex-direction:column}
+#workspace > #streamSection, #workspace [data-dz-stream]{flex:1 1 auto;min-height:0;overflow-y:auto;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;
+  justify-content:flex-start;align-items:stretch;gap:14px}
+/* grow to fill a short conversation (so the auto margin below has room to push the bubbles
+   down), but never shrink below its content — tall conversations keep their height and the
+   section is what scrolls. */
+#stream{flex:1 0 auto;justify-content:flex-start}
+#stream > .item{flex-shrink:0}
+#stream > .item:first-child{margin-top:auto}
+#composer{flex:0 0 auto;margin-top:12px}
+
+/* ---------- long URLs must never widen a bubble ----------
+   The url row is a flex pair (glyph + shortener + open icon). The text child has to be
+   allowed to shrink and then ellipsis, otherwise a long trycloudflare host pushes the row
+   (and the bubble) past the card edge. */
+.item .url{min-width:0;overflow:hidden}
+.item .url .url-glyph{flex:1 1 auto;min-width:0;overflow:hidden}
+.item .url a{display:block;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+.item .url .open-glyph{flex:0 0 auto}
+.item .body{min-width:0}
+.item .note-row{min-width:0}
+
+/* ---------- mobile: the design's phone spacing, no stacked frames ----------
+   The design's phone frame is p-3 around the card (12px) with p-gutter-md (16px) inside it.
+   Anything more is a stack of page padding + shell padding + card padding, which is what made
+   the phone view feel padded out. Inner rhythm also drops a notch on a small screen. */
+@media (max-width:1023px){
+  #appShell{padding:12px!important;gap:12px!important}
+  #roomRail,#workspace{gap:14px!important;min-height:calc(100dvh - 24px - env(safe-area-inset-bottom,0px))}
+  #workspace{height:calc(100dvh - 24px - env(safe-area-inset-bottom,0px))}
+  #roomRail > *, #workspace > *{min-width:0}
+  #streamSection{gap:10px}
+  #stream{gap:10px}
+  /* the room's own blocks: tighter column rhythm, same anatomy */
+  #roomRail div.flex.flex-col{gap:14px!important}
+}
+
+/* phone: the design's max-w-[85%] ceiling, applied after the desktop rule so it wins */
+@media (max-width:1023px){
+  .item{width:fit-content;max-width:85%}
+  .item.in{align-self:flex-start}
+  .item.out{align-self:flex-end}
+}
+
+/* the open-in-new-tab glyph is an anchor: give it a tap target and the pointer affordance */
+.item .url a.open-glyph{display:inline-flex;align-items:center;justify-content:center;
+  flex:0 0 auto;width:26px;height:26px;border-radius:6px;color:var(--faint);
+  text-decoration:none;cursor:pointer}
+.item .url a.open-glyph:hover{background:var(--raise2);color:var(--ink)}
+.item .url a.open-glyph:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* ---------- image preview inside a file card ---------- */
+.item .dz-file-preview-link{display:block;margin:0 0 10px;border-radius:8px;overflow:hidden;
+  background:var(--raise2);border:1px solid var(--line);padding:0}
+/* the preview fills the card's width at its natural ratio — a flex parent used to squeeze it
+   into a narrow strip */
+.item .dz-file-preview{display:block;width:100%;max-width:100%;height:auto;max-height:238px;
+  object-fit:contain}
+.item .dz-file-preview-link:hover{border-color:var(--accent)}
+.item .dz-file-preview-link:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (max-width:560px){
+  .item .dz-file-preview{max-height:180px}
+}
+
+/* ---------- files staged in the composer, visible before sending ---------- */
+.staged-files{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}
+.staged-files[hidden]{display:none}
+.staged-file{display:flex;align-items:center;gap:8px;min-width:0;
+  border:1px solid var(--line);background:var(--raise2);border-radius:8px;padding:6px 8px}
+.staged-thumb{width:28px;height:28px;border-radius:5px;object-fit:cover;flex:0 0 auto;
+  border:1px solid var(--line)}
+.staged-tile{width:28px;height:28px;border-radius:5px;flex:0 0 auto;display:inline-flex;
+  align-items:center;justify-content:center;background:var(--tint);
+  color:var(--accent);border:1px solid var(--line)}
+.staged-tile svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.staged-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font:500 12px/16px "Instrument Sans",sans-serif;color:var(--ink)}
+.staged-size{flex:0 0 auto;font:400 11px/16px "Spline Sans Mono",monospace;color:var(--dim)}
+.staged-remove{flex:0 0 auto;width:20px;height:20px;border-radius:5px;border:0;cursor:pointer;
+  background:transparent;color:var(--dim);font-size:14px;line-height:1}
+.staged-remove:hover{background:var(--raise);color:var(--ink)}
+
+/* ---------- full-screen image viewer ---------- */
+.dz-viewer{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;
+  background:rgba(9,11,16,.92);backdrop-filter:blur(2px);padding:0}
+.dz-viewer-stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;
+  padding:10px 12px 16px;overflow:auto}
+.dz-viewer[hidden]{display:none}
+.dz-viewer img{max-width:100%;max-height:calc(100vh - 120px);width:auto;height:auto;object-fit:contain;
+  border-radius:8px;box-shadow:0 18px 48px rgba(0,0,0,.45);background:#000}
+.dz-viewer-bar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:10px 12px;
+  color:#fff;font:500 12px/16px "Instrument Sans",sans-serif;min-width:0}
+
+.dz-viewer-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  opacity:.85}
+.dz-viewer-dl,.dz-viewer-close{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  height:32px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);
+  color:#fff;text-decoration:none;cursor:pointer;font:500 12px/1 "Instrument Sans",sans-serif;padding:0 12px}
+.dz-viewer-close{width:32px;padding:0}
+.dz-viewer-dl:hover,.dz-viewer-close:hover{background:rgba(255,255,255,.18)}
+.dz-viewer-close svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;
+  stroke-linecap:round}
+
+/* ---------- the rail's secondary actions ----------
+   Close conversation + Back up chat share one row so the rail keeps the card's height. */
+.rail-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.rail-actions > button{min-width:0;justify-content:center;padding-left:10px;padding-right:10px}
+.rail-actions > button > span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:1023px){
+  .rail-actions{grid-template-columns:1fr 1fr}
+}
+
+/* hidden engine hooks: never a box in the layout */
+#composer [id$="Chips"], #composer #textLen, #composer #composerFoot{display:none!important}
+#fileChips,#linkChips,#textLen,#composerFoot{display:none!important}
+
+/* ---------- staged file + drop bar share one row ----------
+   The design's Files pane is a single row: the file you picked on the left, the dashed
+   "Drop files, or click to browse…" affordance on the right, Send at the end. Stacking them
+   left the composer with two competing drop areas. */
+.staged-files{margin:0!important;gap:0!important;flex:1 1 auto;min-width:0}
+.staged-file{padding:0;border:0;background:transparent;gap:8px;flex:1 1 auto;min-width:0}
+.staged-thumb{width:34px;height:34px;border-radius:6px}
+.staged-tile{width:34px;height:34px;border-radius:6px}
+.staged-name{font-size:13px}
+.staged-size{font-size:11px}
+
+/* when files are staged, the composer puts them in the row with the drop bar */
+#composer .dz-file-row{display:flex;align-items:center;gap:10px;min-width:0}
+#composer .dz-file-row #stagedFiles{flex:0 1 auto;max-width:55%}
+#composer .dz-file-row #dropzone{flex:1 1 auto;min-width:0}
+
+/* ---------- Files tab with nothing chosen: one quiet dashed row ---------- */
+#panel-files:not([hidden]) #dropzone{min-height:44px}
+
+/* ---------- phone: the composer row must never push Send off the card ----------
+   With a file staged, the row would be [file][drop bar][Send]; on a 360px phone that is
+   wider than the card, so the drop bar bowed out and Send slid past the edge. On a phone the
+   staged file takes its own line and the drop bar + Send keep a full row each. */
+@media (max-width:1023px){
+  #composer .dz-file-row{flex-wrap:wrap;gap:8px}
+  #composer .dz-file-row #stagedFiles{flex:1 1 100%;max-width:100%}
+  #composer .dz-file-row #dropzone{flex:1 1 auto;min-width:0}
+  #composer .staged-name{max-width:100%}
+  #composer .dz-file-row > #sendBtn{flex:0 0 auto}
+}
+
+/* the Send control keeps its own height — it must not stretch to the row's height when the
+   row wraps on a phone */
+#composer #sendBtn, #composer .dz-file-row > #sendBtn{align-self:center;height:38px;min-height:38px;
+  max-height:38px;display:inline-flex;align-items:center;justify-content:center}
+#composer .dz-file-row{align-items:center}
+#composer .dz-file-row #dropzone{min-height:38px}
+
+/* ---------- attachment preview above the composer ----------
+   A staged file is drawn as its own preview ABOVE the input box (thumb, name, size, remove),
+   not squeezed into the input row with the drop bar. */
+#composer.has-attachment{padding-top:10px}
+#composer > .staged-files{display:flex;flex-direction:column;gap:8px;margin:0 0 10px;
+  padding:0;border:0;background:transparent;flex:0 0 auto}
+#composer > .staged-files[hidden]{display:none}
+#composer .staged-file{display:flex;align-items:center;gap:10px;min-width:0;
+  border:1px solid var(--line);background:var(--raise2);border-radius:10px;padding:8px 10px}
+#composer .staged-thumb-btn{flex:0 0 auto;width:52px;height:52px;padding:0;border-radius:8px;
+  overflow:hidden;border:1px solid var(--line);background:var(--raise);cursor:pointer}
+#composer .staged-thumb{width:100%;height:100%;object-fit:cover;display:block}
+#composer .staged-tile{width:52px;height:52px;border-radius:8px;flex:0 0 auto;display:inline-flex;
+  align-items:center;justify-content:center;background:var(--tint);color:var(--accent);
+  border:1px solid var(--line)}
+#composer .staged-tile svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round}
+#composer .staged-meta{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}
+#composer .staged-name{font:500 13px/18px "Instrument Sans",sans-serif;color:var(--ink);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#composer .staged-size{font:400 11px/15px "Spline Sans Mono",monospace;color:var(--dim)}
+#composer .staged-remove{flex:0 0 auto;width:26px;height:26px;border-radius:7px;border:1px solid var(--line);
+  cursor:pointer;background:var(--raise);color:var(--dim);font-size:15px;line-height:1}
+#composer .staged-remove:hover{color:var(--ink);border-color:var(--accent)}
+
+/* ---------- mobile: one more notch down on the frame rhythm ----------
+   The phone was still carrying a page frame + card frame + inner column frame. The design's
+   phone shot is p-3 around the card and p-gutter-md inside; at 360px we can go slightly
+   tighter than the design's desktop rhythm without losing the anatomy. */
+/* Balanced mobile rhythm: tighter than the desktop one (the design's p-3 / 12px frame) but
+   with real breathing room — nothing collapses to zero. */
+@media (max-width:1023px){
+  #appShell{padding:10px!important;gap:10px!important}
+  #roomRail,#workspace{padding:14px!important;gap:12px!important}
+  #roomRail div.flex.flex-col{gap:12px!important}
+  #workspace{gap:12px!important}
+  #streamSection{gap:10px}
+  #stream{gap:10px}
+  #composer{padding:12px!important;margin-top:10px!important}
+  #composer > .staged-files{margin-bottom:10px!important}
+  #composer .staged-file{padding:8px 10px!important}
+  #composer .staged-thumb-btn,#composer .staged-tile{width:48px!important;height:48px!important}
+}
+
+/* the app's "Suggest a change" pill floats top-right; keep the viewer's Download clear of it */
+@media (max-width:1023px){ .dz-viewer-bar{padding-right:60px} }
+
+/* the UI is English only and must never be machine-translated in place */
+html,body{ -webkit-text-size-adjust:100% }
+
+/* The room view needs one full-page scroll on short phones, not a clipped/partially scrollable
+   rail. Let the document grow with its contents; the chat view keeps its own stream scroller. */
+@media (max-width:560px){
+  html,body{height:auto!important;min-height:100%;overflow-x:hidden!important;overflow-y:auto!important}
+  [data-stitch-vh]{height:auto!important;min-height:100dvh!important;overflow:visible!important}
+  #roomRail{height:auto!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important}
+}
+
+/* A long file name must never push the attachment card wider than the composer: the preview
+   block takes the composer's full width and the name ellipsises inside it. */
+#composer > .staged-files{width:100%!important;max-width:100%!important;min-width:0!important;
+  align-self:stretch;box-sizing:border-box;overflow:hidden}
+
+/* Keep all existing scroll gestures and overflow behavior, but do not paint a scrollbar. */
+html,body,#roomRail,#workspace,#streamSection,.dz-pair-sheet{
+  scrollbar-width:none!important;-ms-overflow-style:none!important
+}
+html::-webkit-scrollbar,body::-webkit-scrollbar,#roomRail::-webkit-scrollbar,
+#workspace::-webkit-scrollbar,#streamSection::-webkit-scrollbar,.dz-pair-sheet::-webkit-scrollbar{
+  display:none!important;width:0!important;height:0!important
+}
+#composer .staged-file{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+#composer .staged-meta{min-width:0;overflow:hidden}
+#composer .staged-name,#composer .staged-size{min-width:0;max-width:100%;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;display:block}
+
+/* Phones: the toast belongs at the BOTTOM, just above the composer — at the top it covered the
+   chat header (name + Connected). */
+@media (max-width:1023px){
+  .toast,#toast{top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 92px)!important;
+    transform:translate(-50%,12px)!important;max-width:calc(100vw - 32px)!important}
+  .toast.show,#toast.show{transform:translate(-50%,0)!important}
+}
+
+/* phones: the toast sits above the composer, and never on top of the tabs or Send */
+@media (max-width:1023px){
+  .toast,#toast{bottom:calc(env(safe-area-inset-bottom,0px) + 168px)!important}
+}
+
+/* ---------- layers and small-screen typography, learned from the geometry audit ---------- */
+
+/* A toast is an aside; it must never land on top of a dialog the user is looking at. */
+.modal{z-index:80}
+#imageViewer{z-index:90}
+.toast,#toast{z-index:120}
+body:has(.modal:not([hidden])) .toast,
+body:has(.modal:not([hidden])) #toast{
+  /* inside a dialog, sit at the bottom of the sheet instead of over its content */
+  top:auto!important;bottom:calc(env(safe-area-inset-bottom,0px) + 24px)!important;
+  transform:translate(-50%,12px)!important;z-index:130!important}
+body:has(.modal:not([hidden])) .toast.show,
+body:has(.modal:not([hidden])) #toast.show{transform:translate(-50%,0)!important}
+
+/* A six-digit pairing code must stay on ONE line: the QR tile shrinks before the code wraps. */
+#pairModal .dz-pair-card{gap:16px}
+#pairModal #pairCode,#pairModal .dz-pair-codeval{white-space:nowrap;letter-spacing:.14em}
+#pairModal .dz-pair-coderow{flex-wrap:nowrap}
+@media (max-width:420px){
+  #pairModal .dz-pair-card{gap:12px;padding:12px}
+  #pairModal #qrBox,#pairModal .dz-qr-tile{width:84px!important;height:84px!important;min-width:84px!important}
+  #pairModal #pairCode,#pairModal .dz-pair-codeval{font-size:19px;letter-spacing:.10em}
+  #pairModal #pairExpiry{white-space:nowrap}
+}
+
+/* ---------- the toast must clear the newest bubble, not sit on it ----------
+   On phones it lives just above the composer; a message that has just arrived is exactly what
+   the user is reading, so the aside goes above the card and the stream gets the space back. */
+@media (max-width:1023px){
+  .toast,#toast{bottom:calc(env(safe-area-inset-bottom,0px) + 200px)!important;max-width:min(80vw,320px)!important}
+}
+body:has(.modal:not([hidden])) .toast,
+body:has(.modal:not([hidden])) #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 24px)!important}
+
+/* A one-line message still leaves ~35px of bubble below the toast line, so the aside needs a
+   little more clearance; the stream only loses that space while a toast is actually showing. */
+@media (max-width:1023px){
+  body:has(.toast.show) #streamSection{padding-top:8px}
+  .toast,#toast{bottom:calc(env(safe-area-inset-bottom,0px) + 236px)!important}
+}
+
+/* phone: the aside parks just under the chat header, out of the reading area */
+@media (max-width:1023px){
+  #toast.toast-under-head,.toast.toast-under-head{
+    top:var(--dz-toast-top,64px)!important;bottom:auto!important;
+    transform:translate(-50%,-8px)!important}
+  #toast.toast-under-head.show,.toast.toast-under-head.show{transform:translate(-50%,0)!important}
+}
+
+/* declared here so the stylesheet is self-describing; JS overwrites it per toast */
+:root{--dz-toast-top:64px}
+
+/* ---------------------------------------------------------------- audio in chat ---
+   A voice note or a song plays where it lands. The element is the browser's own player
+   (scrubbing and volume come free and are accessible), but it is framed by the design's card
+   surface so it does not look like a raw default control bolted onto the conversation. */
+.dz-audio {
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--raise, rgba(127, 127, 127, .10));
+  border: 1px solid var(--line, rgba(127, 127, 127, .22));
+}
+.dz-audio-el {
+  display: block;
+  width: 100%;
+  height: 36px;
+  outline: none;
+}
+.dz-audio-el:focus-visible { box-shadow: 0 0 0 2px var(--accent, #3864e6); border-radius: 8px; }
+@media (max-width: 519px) {
+  .dz-audio { padding: 6px 8px; border-radius: 10px; }
+  .dz-audio-el { height: 32px; }
+}
+.dz-audio-el.staged-audio { width: 100%; height: 32px; margin-top: 4px; }
+.staged-meta { min-width: 0; }
+
+/* ---------- dialogs stack by what they are, not by markup order ----------
+   A consent prompt raised while "Link a device" was open used to sit UNDER that sheet (both
+   were z-index 80, so the later element in the DOM won) — the user saw a QR code with a
+   hidden question behind it. A question that blocks sending must always be readable. */
+#pairModal{z-index:80}
+#reqModal{z-index:100}                  /* the consent question outranks the pairing sheet */
+body:has(#reqModal:not([hidden])) #pairModal{opacity:.35;pointer-events:none}
+#reqModal .sheet{box-shadow:0 30px 80px rgba(2,6,20,.45)}
+
+/* ---- status text inside a file card must never spill out of the card ----------------------
+   Reported from a real phone (360 px): "Uploaded · waiting for Teal Gecko to take it" ran out of
+   the bubble's rounded edge and over the page. `.state-text` is nowrap on purpose (a time and a
+   state should not break mid-word), so the line WRAPS as a whole and the card takes the extra
+   height instead of widening. */
+.item .foot{flex-wrap:wrap;row-gap:4px}
+.item .foot .state-text,
+.item .foot .badge,
+.item .foot>span:last-child{white-space:normal;overflow-wrap:anywhere;min-width:0;flex:1 1 auto;
+  text-align:right}
+@media (max-width:420px){
+  .item .foot .state-text,.item .foot .badge,.item .foot>span:last-child{text-align:left}
+  .item .foot{justify-content:flex-start}
+  /* the product shipped with a one-line state; on a narrow phone the bar got a second one and the
+     note then pushed the bubble over the composer. Trim the wording instead of clipping it. */
+  .item{max-width:100%}
+}
+
+/* Make chat ownership visible even when a narrow screen makes left/right placement subtle. */
+#stream > .item.out{align-self:flex-end;margin-left:auto;margin-right:0}
+#stream > .item.in{align-self:flex-start;margin-left:0;margin-right:auto}
+.item-direction{display:inline-flex;align-items:center;gap:5px;max-width:100%;width:fit-content;
+  padding:3px 7px;border:1px solid var(--line);border-radius:999px;background:var(--sunken);
+  color:var(--dim);font:600 11px/15px "Instrument Sans",sans-serif;overflow-wrap:anywhere}
+.item-direction.out{color:var(--accent)}
+.item-direction.in{color:var(--ok,#13834d)}
+.item-direction-icon{display:inline-flex;flex:0 0 auto;width:13px;height:13px}
+.item-direction-icon svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.item.out .item-direction{align-self:flex-end}
+.item.in .item-direction{align-self:flex-start}

@@ -1,0 +1,18 @@
+node_modules/
+npm-debug.log*
+# runtime state — recreated on boot
+data/pairs.json
+edit-queue/
+tools/edit-queue/
+app.log
+rt.log
+# local screenshots / scratch
+shots/
+shots-new/
+shots-now/
+*.tmp.js
+.env
+# local visual test artifacts and design scratch
+shots-audit/
+screenshots*.html
+*.log

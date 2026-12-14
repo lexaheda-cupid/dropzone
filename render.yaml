@@ -1,0 +1,32 @@
+# Render blueprint for DropZone.
+# Node web service; Render injects PORT and terminates TLS in front of the app.
+services:
+  - type: web
+    name: dropzone
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # edit widget + /__ endpoints are automatically OFF in production.
+      # Set DEV_TOOLS=1 here (as a secret you delete afterwards) if you want the
+      # in-app "Suggest a change" widget on the deployed copy.
+      - key: DEV_TOOLS
+        value: "0"
+      - key: THIRD_PARTY_TMPFILES
+        value: "1"
+      # Optional but recommended: TURN relay for phones on mobile data / UDP-blocking networks.
+      # See TURN.md for providers and exact values. Either a user+pass pair:
+      # - key: TURN_URL
+      #   sync: false      # turn:host:3478?transport=udp,turns:host:443
+      # - key: TURN_USER
+      #   sync: false
+      # - key: TURN_PASS
+      #   sync: false
+      # ...or a coturn "static-auth-secret" (short-lived credentials, nothing long lived in the page):
+      # - key: TURN_SECRET
+      #   sync: false

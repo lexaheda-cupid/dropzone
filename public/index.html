@@ -1,0 +1,734 @@
+<!DOCTYPE html><html lang="en" class="dark" translate="no"><head>
+  <meta charset="UTF-8">
+  <meta name="google" content="notranslate">
+  <!-- English only. Blocks in-app translators from rewriting the UI, and refuses to send text
+       containing non-Latin scripts (it reads as a rendering fault on the receiving device). -->
+  <script id="dz-lang-guard">
+  (function () {
+    document.documentElement.setAttribute('translate', 'no');
+    document.documentElement.classList.add('notranslate');
+    document.documentElement.lang = 'en';
+    // if a translator still swaps the <html> language, put it back
+    try {
+      new MutationObserver(function () {
+        if (document.documentElement.lang !== 'en') document.documentElement.lang = 'en';
+        if (document.documentElement.hasAttribute('translated-ltr')) document.documentElement.removeAttribute('translated-ltr');
+      }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang', 'translated-ltr'] });
+    } catch (e) { /* */ }
+  })();
+  </script>
+
+  <!-- theme: system by default, then light, then dark — applied before first paint -->
+  <script>
+  (function () {
+    var KEY = 'dz-theme', order = ['system', 'light', 'dark'];
+    function stored() { try { return localStorage.getItem(KEY) || 'system'; } catch (e) { return 'system'; } }
+    function prefersDark() { try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return true; } }
+    function apply(mode) {
+      var dark = mode === 'dark' || (mode === 'system' && prefersDark());
+      document.documentElement.classList.toggle('dark', dark);
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('data-dark', dark ? '1' : '0');
+      return dark;
+    }
+    window.DZ_THEME = {
+      mode: stored(), order: order, apply: apply,
+      set: function (m) { try { localStorage.setItem(KEY, m); } catch (e) {} this.mode = m; return apply(m); },
+      cycle: function () { var n = order[(order.indexOf(this.mode) + 1) % order.length]; return this.set(n); }
+    };
+    window.DZ_THEME.apply(window.DZ_THEME.mode);
+    try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+      if (window.DZ_THEME.mode === 'system') window.DZ_THEME.apply('system');
+    }); } catch (e) {}
+  })();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DropZone — No Device Selected</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'light-primary': '#244FD1',
+            'light-on-primary': '#FFFFFF',
+            'light-primary-container': '#3864E6',
+            'light-on-primary-container': '#FFFFFF',
+            'light-primary-tint': '#EBF0FE',
+            'light-secondary': '#0284C7',
+            'light-secondary-container': '#E0F2FE',
+            'light-on-secondary-container': '#075985',
+            'light-surface': '#F4F6FA',
+            'light-surface-container-lowest': '#EDF0F6',
+            'light-surface-container-low': '#FFFFFF',
+            'light-surface-container': '#F8FAFC',
+            'light-surface-container-high': '#EEF2F8',
+            'light-on-surface': '#0F172A',
+            'light-on-surface-variant': '#475569',
+            'light-outline': '#64748B',
+            'light-outline-variant': '#DCE3EE',
+            'light-success': '#15803D',
+            'light-success-container': '#DCFCE7',
+            'light-on-success-container': '#14532D',
+            'light-warning': '#B45309',
+            'light-warning-container': '#FEF3C7',
+            'light-on-warning-container': '#78350F',
+            'light-error': '#BA1A1A',
+            'light-error-container': '#FEE2E2',
+            'light-on-error-container': '#7F1D1D',
+
+            'dark-primary': '#8FB0FF',
+            'dark-on-primary': '#061A4D',
+            'dark-primary-container': '#3864E6',
+            'dark-on-primary-container': '#FFFFFF',
+            'dark-primary-tint': '#132042',
+            'dark-secondary': '#67E8F9',
+            'dark-secondary-container': '#0B2836',
+            'dark-on-secondary-container': '#A5F3FC',
+            'dark-surface': '#090B10',
+            'dark-surface-container-lowest': '#06080C',
+            'dark-surface-container-low': '#10141D',
+            'dark-surface-container': '#161B26',
+            'dark-surface-container-high': '#1E2534',
+            'dark-on-surface': '#EDF1F8',
+            'dark-on-surface-variant': '#9BA5BA',
+            'dark-outline': '#828EA6',
+            'dark-outline-variant': '#242B3A',
+            'dark-success': '#34D399',
+            'dark-success-container': '#063826',
+            'dark-on-success-container': '#6EE7B7',
+            'dark-warning': '#FBBF24',
+            'dark-warning-container': '#422B05',
+            'dark-on-warning-container': '#FDE68A',
+            'dark-error': '#FFB4AB',
+            'dark-error-container': '#3B1219',
+            'dark-on-error-container': '#FFDAD6',
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '8px',
+            'md': '12px',
+            'lg': '16px',
+            'xl': '20px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '20px',
+            'gutter-xl': '24px',
+          },
+          fontFamily: {
+            'headline': ['"Red Hat Text"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Spline Sans Mono"', 'monospace'],
+          },
+          fontSize: {
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '700' }],
+            'title-md': ['16px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+            'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.6px', fontWeight: '600' }],
+            'mono-sm': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'mono-xs': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'state-change': '120ms',
+          },
+          transitionTimingFunction: {
+            'state-change': 'ease-out',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Text:wght@500;600;700&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+
+    .dark .header-radial-glow {
+      background: radial-gradient(60% 34% at 50% 0%, rgba(56, 100, 230, 0.14) 0%, rgba(56, 100, 230, 0.03) 48%, rgba(9, 11, 16, 0) 100%);
+    }
+
+    .header-radial-glow {
+      background: radial-gradient(60% 34% at 50% 0%, rgba(56, 100, 230, 0.06) 0%, rgba(56, 100, 230, 0.015) 48%, rgba(244, 246, 250, 0) 100%);
+    }
+
+    .grain-layer {
+      background-image: radial-gradient(rgba(130, 142, 166, 0.05) 0.75px, transparent 0.75px);
+      background-size: 3px 3px;
+    }
+
+    @keyframes orbitBreathe {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(56, 100, 230, 0.30), 0 0 18px rgba(56, 100, 230, 0.22);
+      }
+      50% {
+        transform: scale(1.04);
+        box-shadow: 0 0 0 8px rgba(56, 100, 230, 0.05), 0 0 26px rgba(56, 100, 230, 0.36);
+      }
+    }
+
+    .avatar-breathe {
+      animation: orbitBreathe 3.8s ease-in-out infinite;
+    }
+
+    @keyframes beamFlow {
+      to {
+        stroke-dashoffset: -20;
+      }
+    }
+
+    .beam-dash {
+      animation: beamFlow 1.5s linear infinite;
+    }
+
+    .status-dot-glow {
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.75);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .avatar-breathe,
+      .beam-dash {
+        animation: none;
+      }
+    }
+  </style>
+<style>
+/* ============================ semantic layer ============================
+   The single bridge between tokens.js and the component CSS: light values on
+   :root, dark values under html.dark. Every --var used by design.css is set
+   here exactly once, so a missing variable fails loudly in test/contrast.js
+   instead of silently painting everything transparent grey.
+   ======================================================================== */
+:root, html:not(.dark) {
+  --ink:#0F172A; --dim:#475569; --faint:#5D6C81;
+  --surface:#F4F6FA; --raise:#FFFFFF; --raise2:#F8FAFC; --sunken:#EDF0F6;
+  --line:#DCE3EE; --line2:#C9D4E4;
+  --accent:#244FD1; --accent2:#3864E6; --on-accent:#FFFFFF; --tint:#EBF0FE;
+  --link:#0284C7; --ok:#15803D; --warn:#B45309; --bad:#B91C1C;
+  --okbg:#DCFCE7; --warnbg:#FEF3C7; --badbg:#FEE2E2;
+  --shadow:0 18px 44px -22px rgba(15,23,42,.30);
+  color-scheme:light;
+}
+html.dark {
+  --ink:#EDF1F8; --dim:#9BA5BA; --faint:#828EA6;
+  --surface:#090B10; --raise:#10141D; --raise2:#161B26; --sunken:#06080C;
+  --line:#242B3A; --line2:#2E3648;
+  --accent:#8FB0FF; --accent2:#3864E6; --on-accent:#FFFFFF; --tint:#132042;
+  --link:#67E8F9; --ok:#34D399; --warn:#FBBF24; --bad:#FF8095;
+  --okbg:#063826; --warnbg:#422B05; --badbg:#3A1220;
+  --shadow:0 24px 60px -26px rgba(0,0,0,.85);
+  color-scheme:dark;
+}
+body{background:var(--surface);color:var(--ink)}
+::selection{background:var(--tint);color:var(--ink)}
+</style>
+<link rel="stylesheet" href="/design.css?v=roster-spacing-4">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/vendor/material-symbols.css">
+</head>
+<body notranslate class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container dark:selection:bg-dark-primary-container selection:text-light-on-primary-container dark:selection:text-dark-on-primary-container">
+  <div class="relative min-h-[1024px] w-full overflow-x-hidden bg-light-surface dark:bg-dark-surface flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <!-- Single soft radial glow behind header + faint grain -->
+    <div class="pointer-events-none fixed inset-0 header-radial-glow" aria-hidden="true"></div>
+    <div class="pointer-events-none fixed inset-0 grain-layer opacity-60" aria-hidden="true"></div>
+
+    <!-- App Shell: Left Room & Orbit Rail + Right Active Transfer Workspace -->
+    <div class="relative z-10 w-full max-w-[1280px] mx-auto p-gutter-lg flex flex-col lg:flex-row gap-gutter-lg flex-1">
+
+      <!-- LEFT RAIL (440px): Brand, Live Mini-Orbit, Peer Roster, Link a device -->
+      <aside aria-label="Room and devices" class="w-full lg:w-[440px] min-w-0 shrink-0 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-lg flex flex-col justify-between gap-gutter-lg overflow-hidden">
+        <div class="flex flex-col gap-gutter-lg min-h-0 flex-1 overflow-y-auto">
+          <!-- Brand Header -->
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-9 h-9 rounded-md bg-light-primary-container dark:bg-dark-primary-container flex items-center justify-center shrink-0" aria-hidden="true">
+                <svg viewBox="0 0 24 24" class="w-5 h-5 text-light-on-primary-container dark:text-dark-on-primary-container" fill="none" stroke="currentColor" stroke-width="2.2">
+                  <circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"></circle>
+                  <circle cx="12" cy="12" r="8" stroke-dasharray="3 3"></circle>
+                </svg>
+              </div>
+              <div class="flex flex-col">
+                <h1 class="font-headline text-headline-md text-light-on-surface dark:text-dark-on-surface tracking-tight" data-design-text-token="headline-md">DropZone</h1>
+                <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-md">Share fast</p>
+              </div>
+            </div>
+
+            <!-- Online Pill -->
+            <span data-component-id="badge-dot" data-component-type="badge" role="status" class="inline-flex items-center gap-1 text-light-success dark:text-dark-success font-label text-label-sm">
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">sensors</span>
+              <span data-design-text-token="label-sm">Online</span>
+            </span>
+          </div>
+
+          <!-- Compact Live Orbit Radar Card -->
+          <div class="rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md relative overflow-hidden">
+            <div class="relative z-10 flex items-center justify-between mb-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-light-primary dark:bg-dark-primary" aria-hidden="true"></span>
+                <span class="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-xs">LOCAL ORBIT</span>
+              </div>
+              <span class="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-xs">SCANNING</span>
+            </div>
+
+            <div class="relative w-[360px] h-[230px] mx-auto flex items-center justify-center">
+              <svg viewBox="0 0 360 230" class="w-full h-full overflow-visible select-none" aria-hidden="true">
+                <!-- Concentric dashed rings centered at (172, 115) -->
+                <g class="text-light-outline dark:text-dark-outline">
+                  <circle cx="172" cy="115" r="42" fill="none" stroke="currentColor" stroke-opacity="0.58" stroke-width="1.25" stroke-dasharray="4 4"></circle>
+                  <circle cx="172" cy="115" r="77" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="4 5"></circle>
+                  <circle cx="172" cy="115" r="112" fill="none" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.15" stroke-dasharray="3 6"></circle>
+                </g>
+
+                <!-- Faint idle peer links: only drawn where a real device sits.
+                     The supplied file hard-codes three spokes to its three sample peers; with no
+                     sample peers on screen those spokes pointed at nothing, so they are drawn by
+                     the app, one per live device (see renderPeers). -->
+                <g id="idleLinks" class="text-light-outline dark:text-dark-outline"></g>
+              </svg>
+
+              <!-- Center: Cedar Hawk (circle centered at 172, 115) -->
+              <div class="absolute left-[172px] top-[115px] -translate-x-1/2 -translate-y-1/2">
+                <div class="w-12 h-12 rounded-full bg-light-primary-tint dark:bg-dark-primary-tint border-2 border-light-primary-container dark:border-dark-primary-container flex items-center justify-center avatar-breathe">
+                  <svg viewBox="0 0 48 48" class="w-6 h-6 text-light-primary dark:text-dark-primary" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10 11L17 18H31L38 11L36 27L24 38L12 27L10 11Z"></path>
+                    <circle cx="19" cy="24" r="1.5" fill="currentColor" stroke="none"></circle>
+                    <circle cx="29" cy="24" r="1.5" fill="currentColor" stroke="none"></circle>
+                  </svg>
+                </div>
+                <span class="absolute top-full left-1/2 -translate-x-1/2 mt-1 px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface dark:text-dark-on-surface whitespace-nowrap" data-design-text-token="label-sm">Cedar Hawk</span>
+              </div>
+
+              <!-- Idle Peer 1: Slate Heron -->
+              <div class="absolute left-[235px] top-[71px] -translate-x-1/2 -translate-y-1/2">
+                <div class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[17px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">smartphone</span>
+                </div>
+                <span class="absolute top-full left-1/2 -translate-x-1/2 mt-1 px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap" data-design-text-token="label-sm">Slate Heron</span>
+              </div>
+
+              <!-- Idle Peer 2: Amber Lynx -->
+              <div class="absolute left-[70px] top-[162px] -translate-x-1/2 -translate-y-1/2">
+                <div class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[17px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">tablet_mac</span>
+                </div>
+                <span class="absolute top-full left-1/2 -translate-x-1/2 mt-1 px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap" data-design-text-token="label-sm">Amber Lynx</span>
+              </div>
+
+              <!-- Idle Peer 3: Cobalt Wren -->
+              <div class="absolute left-[276px] top-[157px] -translate-x-1/2 -translate-y-1/2">
+                <div class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[17px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">laptop_chromebook</span>
+                </div>
+                <span class="absolute top-full left-1/2 -translate-x-1/2 mt-1 px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap" data-design-text-token="label-sm">Cobalt Wren</span>
+              </div>
+            </div>
+
+            <div class="relative z-10 flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
+              <span class="font-mono text-mono-xs text-light-outline dark:text-dark-outline" data-design-text-token="mono-xs">P2P · ENCRYPTED</span>
+              <span class="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-xs">3 NEARBY</span>
+            </div>
+          </div>
+
+          <!-- Devices in Room Roster (none selected) -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between px-1">
+              <span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Devices in room</span>
+              <span class="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-xs">3</span>
+            </div>
+
+            <!-- Ready Peer: Slate Heron -->
+            <button type="button" class="w-full flex items-center justify-between gap-gutter-sm p-2.5 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-left transition-colors duration-state-change ease-state-change hover:border-light-primary/50 dark:hover:border-dark-primary/50">
+              <div class="flex items-center gap-gutter-sm">
+                <div class="w-8 h-8 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">smartphone</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Slate Heron</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Tap to request access · 4ms</span>
+                </div>
+              </div>
+              <span class="font-mono text-mono-xs text-light-outline dark:text-dark-outline" data-design-text-token="mono-xs">Select</span>
+            </button>
+
+            <!-- Ready Peer: Amber Lynx -->
+            <button type="button" class="w-full flex items-center justify-between gap-gutter-sm p-2.5 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-left transition-colors duration-state-change ease-state-change hover:border-light-primary/50 dark:hover:border-dark-primary/50">
+              <div class="flex items-center gap-gutter-sm">
+                <div class="w-8 h-8 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">tablet_mac</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Amber Lynx</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Tap to request access · 11ms</span>
+                </div>
+              </div>
+              <span class="font-mono text-mono-xs text-light-outline dark:text-dark-outline" data-design-text-token="mono-xs">Select</span>
+            </button>
+
+            <!-- Ready Peer: Cobalt Wren -->
+            <button type="button" class="w-full flex items-center justify-between gap-gutter-sm p-2.5 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-left transition-colors duration-state-change ease-state-change hover:border-light-primary/50 dark:hover:border-dark-primary/50">
+              <div class="flex items-center gap-gutter-sm">
+                <div class="w-8 h-8 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">laptop_chromebook</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Cobalt Wren</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Tap to request access · 14ms</span>
+                </div>
+              </div>
+              <span class="font-mono text-mono-xs text-light-outline dark:text-dark-outline" data-design-text-token="mono-xs">Select</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Rail: Self Device + Link a device + Theme Toggle -->
+        <div class="flex flex-col gap-gutter-sm pt-gutter-sm min-w-0 border-t border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex items-center justify-between px-1 py-1">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-[16px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">laptop_mac</span>
+              <span class="font-title text-title-sm text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-sm">Cedar Hawk</span>
+            </div>
+            <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">This device</span>
+          </div>
+          <button data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2.5 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:border-light-primary dark:hover:border-dark-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary">
+            <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">link</span>
+            <span data-design-text-token="label-md">Link a device</span>
+          </button>
+          <!-- Transfer settings: says, in plain words, where a file goes and what the limits are.
+               The third-party leg is a server switch, so the honest thing is to show its state. -->
+          <div id="transferInfo" class="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container dark:bg-dark-surface-container px-3 py-2 shrink-0" hidden>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Transfer mode</span>
+              <span id="transferMode" class="font-mono text-mono-xs text-light-primary dark:text-dark-primary whitespace-nowrap">DIRECT</span>
+            </div>
+            <p id="transferDetail" class="mt-1 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+            <details class="mt-1">
+              <summary class="cursor-pointer font-label text-label-sm text-light-primary dark:text-dark-primary">Where do files go?</summary>
+              <p id="transferHost" class="mt-1 font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"></p>
+            </details>
+          </div>
+          <button id="theme-toggle-btn" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-4 py-2 rounded-md text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm transition-colors duration-state-change ease-state-change">
+            <span id="theme-toggle-icon" class="material-symbols-outlined text-[15px]" aria-hidden="true">light_mode</span>
+            <span id="theme-toggle-label" data-design-text-token="label-sm">Switch to Light Mode</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- RIGHT WORKSPACE: Active Transfer Stream + Unified Drop & Send Composer -->
+      <main class="flex-1 rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col justify-between gap-gutter-lg">
+
+        <!-- Top Workspace Header -->
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">devices</span>
+            </div>
+            <div class="flex flex-col">
+              <h2 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">No device selected</h2>
+              <p class="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-xs">SELECT A DEVICE ON THE LEFT OR LINK ONE TO START</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">ACTIVITY</span>
+            <span class="px-2 py-0.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-xs">0</span>
+          </div>
+        </header>
+
+        <!-- Centered Empty State -->
+        <section aria-label="No device selected" class="flex-1 flex flex-col items-center justify-center text-center px-gutter-lg py-gutter-xl gap-gutter-md">
+          <div class="w-14 h-14 rounded-full bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+            <span class="material-symbols-outlined text-[24px] text-light-on-surface-variant dark:text-dark-on-surface-variant" aria-hidden="true">radar</span>
+          </div>
+          <div class="flex flex-col gap-1.5 max-w-[360px]">
+            <h3 class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Choose a device to share with</h3>
+            <p class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Pick a nearby peer from the room list, or pair across networks with a code.
+            </p>
+          </div>
+          <button type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change hover:border-light-primary dark:hover:border-dark-primary">
+            <span class="material-symbols-outlined text-[16px] text-light-primary dark:text-dark-primary" aria-hidden="true">qr_code_2</span>
+            <span data-design-text-token="label-md">Link a device</span>
+          </button>
+        </section>
+
+        <!-- Bottom Pinned Chat Composer (Resting / Disabled) -->
+        <section aria-label="Transfer composer" class="rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-3.5 flex flex-col gap-3 opacity-60">
+          <div class="flex items-center justify-between">
+            <div class="inline-flex items-center p-0.5 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant" role="tablist" aria-label="Transfer mode">
+              <button type="button" disabled class="px-4 py-1.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md cursor-not-allowed">
+                <span data-design-text-token="label-md">Text &amp; links</span>
+              </button>
+              <button type="button" disabled class="px-4 py-1.5 rounded-full text-light-outline dark:text-dark-outline font-label text-label-md cursor-not-allowed">
+                <span data-design-text-token="label-md">Files</span>
+              </button>
+            </div>
+            <span class="font-body text-body-sm text-light-outline dark:text-dark-outline" data-design-text-token="body-sm">Select a device first</span>
+          </div>
+
+          <div class="flex items-stretch gap-2.5">
+            <div class="flex-1 min-w-0 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest px-3.5 py-2.5 flex items-center">
+              <input type="text" disabled aria-label="Message or link to send" placeholder="Select a device to send a message or file…" class="w-full bg-transparent border-0 p-0 text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline font-body text-body-md focus:ring-0 cursor-not-allowed">
+            </div>
+
+            <button type="button" disabled class="shrink-0 inline-flex items-center justify-center gap-1.5 px-6 py-2.5 rounded-md bg-light-surface-container-high dark:bg-dark-surface-container-high text-light-outline dark:text-dark-outline font-label text-label-lg cursor-not-allowed">
+              <span data-design-text-token="label-lg">Send</span>
+            </button>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const tabFiles = document.getElementById('tab-files');
+      const tabText = document.getElementById('tab-text');
+      const panelFiles = document.getElementById('panel-files');
+      const panelText = document.getElementById('panel-text');
+
+      const activeTabCls = 'px-4 py-1.5 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md transition-colors duration-state-change ease-state-change';
+      const inactiveTabCls = 'px-4 py-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change';
+
+      function activateTab(mode) {
+        const isFiles = mode === 'files';
+        tabFiles.setAttribute('aria-selected', String(isFiles));
+        tabText.setAttribute('aria-selected', String(!isFiles));
+        tabFiles.className = isFiles ? activeTabCls : inactiveTabCls;
+        tabText.className = isFiles ? inactiveTabCls : activeTabCls;
+        panelFiles.classList.toggle('hidden', !isFiles);
+        panelText.classList.toggle('hidden', isFiles);
+      }
+
+      tabFiles?.addEventListener('click', () => activateTab('files'));
+      tabText?.addEventListener('click', () => activateTab('text'));
+
+      // Explicit target picker semantics: tap roster row to select & request access, updating connected halo on both devices
+      const rosterBtns = document.querySelectorAll('.roster-btn');
+      const peerHalo = document.getElementById('peer-halo');
+      const activeBeam = document.getElementById('active-beam');
+      // This inline script is the supplied file's own demo wiring: it moves the beam to whichever
+      // roster row was clicked last. The app now owns the beam (app.js paintOrbitLink), which
+      // only exists while a device is really connected — so the demo must not draw one.
+      const miniBeam = null;
+      const composerTargetLabel = document.getElementById('composer-target-label');
+      const composerInput = document.getElementById('composer-input');
+
+      rosterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const peerId = btn.getAttribute('data-peer-id');
+          const peerName = btn.getAttribute('data-peer-name');
+          const px = btn.getAttribute('data-peer-x');
+          const py = btn.getAttribute('data-peer-y');
+
+          if (peerHalo && px && py) {
+            peerHalo.setAttribute('cx', px);
+            peerHalo.setAttribute('cy', py);
+          }
+          if (activeBeam && px && py) {
+            activeBeam.setAttribute('x2', px);
+            activeBeam.setAttribute('y2', py);
+          }
+          if (miniBeam && px && py) {
+            miniBeam.setAttribute('d', `M 172 115 L ${px} ${py}`);
+          }
+          if (composerTargetLabel) composerTargetLabel.textContent = `Requesting access from ${peerName}…`;
+          if (composerInput) composerInput.placeholder = `Message ${peerName}…`;
+
+          rosterBtns.forEach((other) => {
+            const isSelected = other === btn;
+            other.className = isSelected
+              ? 'roster-btn w-full flex items-center justify-between gap-gutter-sm p-2.5 rounded-md bg-light-primary-tint dark:bg-dark-primary-tint border border-light-primary-container/50 dark:border-dark-primary-container/50 text-left transition-colors duration-state-change ease-state-change'
+              : 'roster-btn w-full flex items-center justify-between gap-gutter-sm p-2.5 rounded-md bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-left transition-colors duration-state-change ease-state-change hover:border-light-primary/50 dark:hover:border-dark-primary/50';
+            const statusEl = other.querySelector('.roster-status');
+            if (statusEl) {
+              statusEl.textContent = isSelected
+                ? 'Requesting access…'
+                : `Tap to request access · ${other.getAttribute('data-peer-latency')}`;
+            }
+            const orbitNode = document.getElementById(`orbit-peer-${other.getAttribute('data-peer-id')}`);
+            const badge = orbitNode?.querySelector('.peer-badge');
+            if (badge) badge.classList.toggle('hidden', !isSelected);
+          });
+        });
+      });
+
+      const copyBtn = document.getElementById('copy-note-btn');
+      const copyIcon = document.getElementById('copy-note-icon');
+      const noteText = document.getElementById('note-text');
+
+      copyBtn?.addEventListener('click', () => {
+        if (navigator.clipboard && noteText) {
+          navigator.clipboard.writeText(noteText.textContent.trim()).catch(() => {});
+        }
+        if (copyIcon) {
+          copyIcon.textContent = 'check';
+          setTimeout(() => {
+            copyIcon.textContent = 'content_copy';
+          }, 1500);
+        }
+      });
+
+      const themeBtn = document.getElementById('theme-toggle-btn');
+      const themeIcon = document.getElementById('theme-toggle-icon');
+      const themeLabel = document.getElementById('theme-toggle-label');
+      // three-state cycle (system -> light -> dark), remembered per device; the icon and
+      // label keep the design's words for light/dark
+      function paintTheme() {
+        const t = window.DZ_THEME;
+        const dark = document.documentElement.classList.contains('dark');
+        if (themeIcon) themeIcon.textContent = dark ? 'light_mode' : 'dark_mode';
+        // keep the design's own wording: it names the mode you move TO
+        if (themeLabel) themeLabel.textContent = dark ? 'Switch to Light Mode' : 'Switch to Dark Mode';
+      }
+      themeBtn?.addEventListener('click', () => {
+        if (!window.DZ_THEME) return;
+        window.DZ_THEME.cycle();
+        paintTheme();
+      });
+      paintTheme();
+    })();
+  </script>
+
+
+<!-- ==================== pairing sheet (design: Pairing Sheet) ====================
+     Ported 1:1 from the supplied markup: header with the qr_code_2 tile,
+     "CROSS-NETWORK PAIRING · E2EE RELAY", a Code & QR / Camera scan switcher,
+     the QR + code card, then "Or enter a peer's code" + Pair.
+     ============================================================================= -->
+<div class="modal" id="pairModal" hidden>
+  <div role="dialog" aria-modal="true" aria-labelledby="pairing-title" class="w-full max-w-[460px] max-h-[calc(100dvh-32px)] overflow-y-auto rounded-xl bg-light-surface-container-low dark:bg-dark-surface-container-low border border-light-outline-variant dark:border-dark-outline-variant p-gutter-xl flex flex-col gap-gutter-lg shadow-2xl">
+      <!-- Header -->
+      <div class="flex items-start justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <div class="w-10 h-10 rounded-md bg-light-primary-tint dark:bg-dark-primary-tint border border-light-primary-container/50 dark:border-dark-primary-container/50 flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px] text-light-primary dark:text-dark-primary" aria-hidden="true">qr_code_2</span>
+          </div>
+          <div class="flex flex-col">
+            <h2 id="pairing-title" class="font-headline text-title-md text-light-on-surface dark:text-dark-on-surface" data-design-text-token="title-md">Link a device</h2>
+            <p class="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-xs">CROSS-NETWORK PAIRING · E2EE RELAY</p>
+          </div>
+        </div>
+        <button type="button" id="pairClose" aria-label="Close pairing sheet" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <!-- Mode Switcher: Code & QR vs Camera Scan -->
+      <div class="inline-flex items-center p-0.5 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant self-start" role="tablist" aria-label="Pairing method">
+        <button id="pair-tab-qr" type="button" role="tab" aria-selected="true" class="px-4 py-1.5 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md transition-colors duration-state-change ease-state-change">
+          <span data-design-text-token="label-md">Code &amp; QR</span>
+        </button>
+        <button id="pair-tab-scan" type="button" role="tab" aria-selected="false" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">photo_camera</span>
+          <span data-design-text-token="label-md">Camera scan</span>
+        </button>
+      </div>
+
+      <!-- Panel 1: Code & QR -->
+      <div id="pair-panel-qr" class="flex flex-col gap-gutter-md">
+        <div class="rounded-lg bg-light-surface-container dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant p-gutter-md flex items-center gap-gutter-lg">
+          <!-- Crisp SVG QR Code -->
+          <div id="qrBox" class="w-28 h-28 rounded-md bg-white p-2 shrink-0 flex items-center justify-center border border-light-outline-variant overflow-hidden" aria-label="Pairing QR code">
+            <svg viewBox="0 0 21 21" class="w-full h-full text-[#090B10]" fill="currentColor" aria-hidden="true">
+              <path d="M0,0 h7 v7 h-7 z M1,1 v5 h5 v-5 z M2,2 h3 v3 h-3 z"></path>
+              <path d="M14,0 h7 v7 h-7 z M15,1 v5 h5 v-5 z M16,2 h3 v3 h-3 z"></path>
+              <path d="M0,14 h7 v7 h-7 z M1,15 v5 h5 v-5 z M2,16 h3 v3 h-3 z"></path>
+              <path d="M9,1 h2 v2 h-2 z M12,2 h1 v3 h-1 z M9,5 h2 v2 h-2 z M1,9 h3 v2 h-3 z M5,8 h2 v3 h-2 z M9,9 h3 v3 h-3 z M14,9 h2 v2 h-2 z M18,9 h3 v2 h-3 z M9,13 h2 v2 h-2 z M12,14 h3 v2 h-3 z M17,13 h3 v3 h-3 z M9,17 h2 v4 h-2 z M13,18 h3 v3 h-3 z M18,18 h3 v3 h-3 z"></path>
+            </svg>
+          </div>
+          <div class="flex flex-col gap-2 min-w-0 flex-1">
+            <span class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Pairing code</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono text-headline-md text-light-on-surface dark:text-dark-on-surface tracking-widest tabular-nums" data-design-text-token="headline-md" id="pairCode">······</span>
+              <button type="button" id="pairCopy" aria-label="Copy pairing code" class="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">content_copy</span>
+              </button>
+            </div>
+            <span class="font-mono text-mono-xs text-light-outline dark:text-dark-outline" data-design-text-token="mono-xs" id="pairExpiry">Expires in --:--</span>
+          </div>
+        </div>
+
+        <!-- Enter a peer's code -->
+        <div class="flex flex-col gap-2">
+          <label for="peer-code-input" class="font-label text-label-sm uppercase tracking-wider text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="label-sm">Or enter a peer&#39;s code</label>
+          <div class="flex items-stretch gap-2.5">
+            <div class="flex-1 min-w-0 rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest px-3.5 py-2.5 flex items-center">
+              <input id="peer-code-input" type="text" placeholder="000-000" class="w-full bg-transparent border-0 p-0 text-light-on-surface dark:text-dark-on-surface placeholder:text-light-outline dark:placeholder:text-dark-outline font-mono text-mono-sm tracking-widest focus:ring-0">
+            </div>
+            <button type="button" id="joinBtn" class="shrink-0 inline-flex items-center justify-center px-5 py-2.5 rounded-md bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-md transition-colors duration-state-change ease-state-change hover:bg-light-primary dark:hover:bg-dark-primary dark:hover:text-dark-on-primary">
+              <span data-design-text-token="label-md">Pair</span>
+            </button>
+          </div>
+          <span class="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant" id="pairMsg" hidden></span>
+        </div>
+      </div>
+
+      <!-- Panel 2: Camera Scan (hidden by default) -->
+      <div id="pair-panel-scan" class="hidden flex flex-col gap-gutter-md">
+        <div id="scanBtn" role="button" tabindex="0" class="relative h-52 rounded-lg cursor-pointer bg-light-surface-container-lowest dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant flex flex-col items-center justify-center gap-3 overflow-hidden">
+          <div class="w-32 h-32 rounded-md border-2 border-dashed border-light-primary-container dark:border-dark-primary-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[32px] text-light-primary dark:text-dark-primary" aria-hidden="true">qr_code_scanner</span>
+          </div>
+          <span class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="body-sm">Point camera at another device&#39;s QR code</span>
+        </div>
+      </div>
+    </div>
+</div>
+
+<!-- ============================ camera scanner ============================ -->
+<div class="modal" id="scanModal" hidden>
+  <div class="sheet" style="position:relative">
+    <button class="x" id="scanClose" aria-label="Close">×</button>
+    <h3>Scan the QR code</h3>
+    <p class="sub">Point your camera at the code on the other device.</p>
+    <div class="scanwrap"><video id="scanVideo" playsinline muted></video><div class="scanframe"></div></div>
+    <div class="msg err" id="scanMsg" hidden></div>
+  </div>
+</div>
+
+<!-- ============================ consent prompt ============================ -->
+<div class="modal" id="reqModal" hidden>
+  <div class="sheet" style="position:relative">
+    <h3>Pair request</h3>
+    <p class="sub">This device wants to link with you. Only approve if the code match was arranged between you.</p>
+    <div class="reqrow">
+      <div class="av" id="reqAvatar"></div>
+      <div><b id="reqName">Device</b><small id="reqKind">wants to pair</small></div>
+    </div>
+    <div class="actions">
+      <button class="danger" id="reqDeny">Not mine</button>
+      <button class="dz-btn-primary" id="reqAllow">Allow</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>if(location.search.indexOf("nopeer")>-1){window.__noPeer=true;}</script>
+<script src="/hydrate.js"></script>
+<script src="/vendor/jsqr.js" defer></script>
+<script src="/app.js?v=284"></script>
+</body></html>
