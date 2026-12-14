@@ -1312,6 +1312,7 @@ function placePeers() {
     let ang;
     if (n === 1) ang = -0.62;                                    // upper right, like 1 o'clock
     else if (n === 2) ang = i === 0 ? -0.62 : Math.PI + 0.62;     // opposite corners
+    else if (n === 4) ang = -3 * Math.PI / 4 + i * Math.PI / 2;   // four clear diagonals around the local device
     else ang = -Math.PI / 2 + (i / n) * Math.PI * 2;              // evenly around
     const x = cx + Math.cos(ang) * rx;
     const y = cy + Math.sin(ang) * ry;
