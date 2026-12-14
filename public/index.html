@@ -43,9 +43,32 @@
     }); } catch (e) {}
   })();
   </script>
-  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DropZone — No Device Selected</title>
+  <title>DropZone — Send Text, Links &amp; Files Between Devices</title>
+  <meta name="description" content="Share text, URLs, photos and files between phones and computers in a few taps. DropZone is a simple browser-based way to send things directly to another device—no app install required.">
+  <meta name="robots" content="index,follow,max-image-preview:large">
+  <meta name="theme-color" content="#090B10">
+  <meta name="application-name" content="DropZone">
+  <meta name="keywords" content="send files between devices, share files online, transfer files phone to computer, send text between devices, share links, browser file transfer, peer to peer file sharing">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DropZone">
+  <meta property="og:title" content="DropZone — Send Text, Links &amp; Files Between Devices">
+  <meta property="og:description" content="Send a note, a URL, or files between phones and computers from your browser. Choose a nearby device or pair with a code.">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="DropZone — Send Text, Links &amp; Files Between Devices">
+  <meta name="twitter:description" content="A simple browser-based way to share text, URLs and files between your devices.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "DropZone",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Any device with a modern web browser",
+    "browserRequirements": "JavaScript and WebRTC support; HTTPS is required outside localhost",
+    "description": "A browser-based tool for sending text, URLs, photos and files between devices. Connect to a nearby device or pair across networks with a short code.",
+    "featureList": ["Send text between devices", "Share URLs and links", "Transfer files and photos", "Pair devices with a short code", "No app installation required"]
+  }
+  </script>
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script>
     tailwind.config = {
@@ -698,6 +721,22 @@ body{background:var(--surface);color:var(--ink)}
       </div>
     </div>
 </div>
+
+<section aria-labelledby="about-dropzone-title" style="max-width:1100px;margin:28px auto 48px;padding:0 20px;color:#9ba5ba;font:16px/1.65 system-ui,sans-serif">
+  <section style="border:1px solid #242b3a;border-radius:20px;background:#10141d;padding:clamp(22px,4vw,42px)">
+    <p style="margin:0 0 8px;color:#8fb0ff;font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px">Simple device-to-device sharing</p>
+    <h2 id="about-dropzone-title" style="margin:0 0 14px;color:#edf1f8;font-size:clamp(26px,4vw,38px);line-height:1.15">Send text, links and files in a few taps</h2>
+    <p style="max-width:760px;margin:0 0 24px">DropZone makes it easy to move the things you need between a phone, tablet or computer. Send a quick note, share a URL, or transfer photos and files—all from your browser, with no app installation required.</p>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px">
+      <article style="padding:18px;border-radius:14px;background:#161b26"><h3 style="margin:0 0 7px;color:#edf1f8;font-size:18px">Send text</h3><p style="margin:0">Share a snippet, address, or checklist. Paste text and send it to the device you choose.</p></article>
+      <article style="padding:18px;border-radius:14px;background:#161b26"><h3 style="margin:0 0 7px;color:#edf1f8;font-size:18px">Share a URL</h3><p style="margin:0">Send a webpage link without retyping it. DropZone recognizes links you paste and presents them as clickable links.</p></article>
+      <article style="padding:18px;border-radius:14px;background:#161b26"><h3 style="margin:0 0 7px;color:#edf1f8;font-size:18px">Transfer files</h3><p style="margin:0">Send documents, photos and other files between connected browsers. Transfers use a direct browser connection when available.</p></article>
+    </div>
+    <h3 style="margin:28px 0 8px;color:#edf1f8;font-size:20px">How to use DropZone</h3>
+    <ol style="margin:0;padding-left:22px"><li>Open DropZone on both devices.</li><li>Choose the other device if it appears nearby, or use the pairing code to connect across networks.</li><li>Add text, a link or files, then send. The receiving device can accept the transfer.</li></ol>
+    <p style="margin:18px 0 0;font-size:14px">For file sharing, browsers connect directly when possible; connection setup uses DropZone’s signalling server. If a text or link uses relay fallback, it passes through the signalling server. Only send content to devices and people you trust.</p>
+  </section>
+</section>
 
 <!-- ============================ camera scanner ============================ -->
 <div class="modal" id="scanModal" hidden>

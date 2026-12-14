@@ -1,6 +1,6 @@
-# DropZone — ShareDrop-style transfer with links & text
+# DropZone — Send text, links & files between devices
 
-A working recreation of ShareDrop's core idea (**devices on the same network see each other automatically, files go browser-to-browser**) plus the feature you asked about: **links and text ride along with files in the same send**.
+DropZone is a browser-based sharing app for moving **text, URLs, photos and files** between phones, tablets and computers. Open it on both devices, choose a nearby device or pair with a short code, add what you want to send, and transfer—no app installation required. Files use a direct browser-to-browser connection when available; connection setup uses a lightweight signalling server.
 
 ```
 dropzone/
