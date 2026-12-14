@@ -16,3 +16,5 @@ shots-now/
 shots-audit/
 screenshots*.html
 *.log
+# local multi-device browser screenshots
+shots-real/

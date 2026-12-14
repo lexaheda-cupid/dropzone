@@ -1272,6 +1272,8 @@ function markLonely() {
 function placePeers() {
   markLonely();
   const list = [...state.peers.values()];
+  // A five-device room (four peers plus this device) needs extra vertical room for names.
+  stage.classList.toggle('crowded', list.length >= 3);
   const w = peersEl.clientWidth || stage.clientWidth;
   const h = peersEl.clientHeight || stage.clientHeight;
   if (!w || !h) return;
