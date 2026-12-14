@@ -206,9 +206,12 @@ body{margin:0;background:var(--surface);color:var(--ink);
 .hintline{font:400 11.5px/16px "Instrument Sans",sans-serif;color:var(--faint);margin:6px 1px 0}
 
 /* orbit: the mini radar from the design, driven by the app's own layout maths */
+.orbit-viewport{position:relative;width:min(360px,100%);height:230px;overflow:hidden;touch-action:none;cursor:grab}
+.orbit-viewport.is-panning{cursor:grabbing;user-select:none}
+.orbit-viewport:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .stage{position:relative;width:100%;display:block;isolation:isolate;overflow:hidden;margin-top:4px}
-/* Give crowded rooms enough vertical room so four peer names never collide with the local node. */
-#stage.crowded{height:340px!important}
+/* The larger orbit scene sits inside a clipped viewport; users pan the scene, not device nodes. */
+#stage{position:absolute;left:0;top:0;width:360px;height:340px!important;margin:0;will-change:transform}
 .stage::before{content:"";position:absolute;left:50%;top:50%;width:calc(var(--ring,120px)*2);height:calc(var(--ring,120px)*2);
   margin-left:calc(var(--ring,120px)*-1);margin-top:calc(var(--ring,120px)*-1);border-radius:50%;
   background:conic-gradient(from 0deg,transparent 0 80%,color-mix(in srgb,var(--accent) 16%,transparent) 94%,transparent 100%);

@@ -270,7 +270,7 @@ html.dark {
 body{background:var(--surface);color:var(--ink)}
 ::selection{background:var(--tint);color:var(--ink)}
 </style>
-<link rel="stylesheet" href="/design.css?v=orbit-spokes-7">
+<link rel="stylesheet" href="/design.css?v=orbit-pan-9">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/vendor/material-symbols.css">
 </head>
@@ -318,13 +318,14 @@ body{background:var(--surface);color:var(--ink)}
               <span class="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums" data-design-text-token="mono-xs">SCANNING</span>
             </div>
 
+            <div id="orbitViewport" class="orbit-viewport relative mx-auto overflow-hidden" role="region" tabindex="0" aria-label="Local device orbit. Drag the empty area to pan and reveal devices outside the view. Use arrow keys to pan." style="width:min(360px,100%);height:230px;touch-action:none">
             <div class="relative w-[360px] h-[230px] mx-auto flex items-center justify-center">
-              <svg viewBox="0 0 360 230" class="w-full h-full overflow-visible select-none" aria-hidden="true">
-                <!-- Concentric dashed rings centered at (172, 115) -->
-                <g class="text-light-outline dark:text-dark-outline">
-                  <circle cx="172" cy="115" r="42" fill="none" stroke="currentColor" stroke-opacity="0.58" stroke-width="1.25" stroke-dasharray="4 4"></circle>
-                  <circle cx="172" cy="115" r="77" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="4 5"></circle>
-                  <circle cx="172" cy="115" r="112" fill="none" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.15" stroke-dasharray="3 6"></circle>
+              <svg viewBox="0 0 360 340" class="w-full h-full overflow-visible select-none" aria-hidden="true">
+                <!-- Orbit rings stay concentric with the local device as the canvas grows. -->
+                <g id="orbitRings" class="text-light-outline dark:text-dark-outline">
+                  <circle cx="180" cy="170" r="42" fill="none" stroke="currentColor" stroke-opacity="0.58" stroke-width="1.25" stroke-dasharray="4 4"></circle>
+                  <circle cx="180" cy="170" r="77" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.2" stroke-dasharray="4 5"></circle>
+                  <circle cx="180" cy="170" r="112" fill="none" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.15" stroke-dasharray="3 6"></circle>
                 </g>
 
                 <!-- Faint idle peer links: only drawn where a real device sits.
@@ -335,7 +336,7 @@ body{background:var(--surface);color:var(--ink)}
               </svg>
 
               <!-- Center: Cedar Hawk (circle centered at 172, 115) -->
-              <div class="absolute left-[172px] top-[115px] -translate-x-1/2 -translate-y-1/2">
+              <div class="absolute left-[180px] top-[170px] -translate-x-1/2 -translate-y-1/2">
                 <div class="w-12 h-12 rounded-full bg-light-primary-tint dark:bg-dark-primary-tint border-2 border-light-primary-container dark:border-dark-primary-container flex items-center justify-center avatar-breathe">
                   <svg viewBox="0 0 48 48" class="w-6 h-6 text-light-primary dark:text-dark-primary" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true">
                     <path d="M10 11L17 18H31L38 11L36 27L24 38L12 27L10 11Z"></path>
@@ -370,9 +371,11 @@ body{background:var(--surface);color:var(--ink)}
                 <span class="absolute top-full left-1/2 -translate-x-1/2 mt-1 px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap" data-design-text-token="label-sm">Cobalt Wren</span>
               </div>
             </div>
+            </div>
 
             <div class="relative z-10 flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
               <span class="font-mono text-mono-xs text-light-outline dark:text-dark-outline" data-design-text-token="mono-xs">P2P · ENCRYPTED</span>
+              <span class="font-mono text-[9px] text-light-outline dark:text-dark-outline" aria-hidden="true">DRAG TO PAN</span>
               <span class="font-mono text-mono-xs text-light-on-surface-variant dark:text-dark-on-surface-variant" data-design-text-token="mono-xs">3 NEARBY</span>
             </div>
           </div>
@@ -771,5 +774,5 @@ body{background:var(--surface);color:var(--ink)}
 <script>if(location.search.indexOf("nopeer")>-1){window.__noPeer=true;}</script>
 <script src="/hydrate.js"></script>
 <script src="/vendor/jsqr.js" defer></script>
-<script src="/app.js?v=291"></script>
+<script src="/app.js?v=293"></script>
 </body></html>

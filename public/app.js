@@ -1272,8 +1272,7 @@ function markLonely() {
 function placePeers() {
   markLonely();
   const list = [...state.peers.values()];
-  // A five-device room (four peers plus this device) needs extra vertical room for names.
-  stage.classList.toggle('crowded', list.length >= 3);
+  // The scene is taller than its clipped viewport so crowded rooms can be panned.
   const w = peersEl.clientWidth || stage.clientWidth;
   const h = peersEl.clientHeight || stage.clientHeight;
   if (!w || !h) return;
@@ -1285,7 +1284,8 @@ function placePeers() {
   const ring = Math.min(w * 0.40, h * 0.40);
 
   const cx = w / 2;
-  const cy = h / 2 - Math.min(26, h * 0.05);      // nudge up, leaves room for the notice
+  const cy = h / 2;                               // the local device is the exact orbit centre
+  syncOrbitCenter(w, h);
 
   // ---- radii clamped so a peer box can never leave the frame ----
   const boxW = basePeer / 2 + 5;                  // avatar + breathing room
@@ -1731,24 +1731,114 @@ function renderRoster(list) {
   });
 }
 
-/**
- * Fit the design's fixed 360x230 orbit canvas to whatever card it sits in.
- *
- * On a phone the card is ~278-334px wide, so the canvas was wider than its own card: the
- * artwork sat off-centre and its right node was cut off. `zoom` shrinks the layout box too (a
- * transform would not), so with the canvas's own `mx-auto` the artwork stays centred at any
- * width. Above 360px of room the design's own size is used unchanged.
- */
+/** Keep the local avatar and all orbit rings on the exact center of the larger scene. */
+function syncOrbitCenter(w, h) {
+  const stage = document.getElementById('stage');
+  if (!stage) return;
+  w = w || stage.offsetWidth || 360;
+  h = h || stage.offsetHeight || 340;
+  const me = document.getElementById('me');
+  if (me) { me.style.left = (w / 2) + 'px'; me.style.top = (h / 2) + 'px'; }
+  document.querySelectorAll('#orbitRings circle').forEach((ring) => {
+    ring.setAttribute('cx', String(w / 2));
+    ring.setAttribute('cy', String(h / 2));
+  });
+}
+
+const orbitPanState = { x: null, y: null, userMoved: false, drag: null, raf: 0 };
+function orbitPanScale(stage) {
+  return stage.offsetWidth ? stage.getBoundingClientRect().width / stage.offsetWidth : 1;
+}
+function clampOrbitPan(x, y) {
+  const viewport = document.getElementById('orbitViewport');
+  const stage = document.getElementById('stage');
+  if (!viewport || !stage) return { x: 0, y: 0 };
+  const v = viewport.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  return {
+    x: Math.max(Math.min(0, v.width - s.width), Math.min(0, x)),
+    y: Math.max(Math.min(0, v.height - s.height), Math.min(0, y)),
+  };
+}
+function applyOrbitPan() {
+  const stage = document.getElementById('stage');
+  if (!stage) return;
+  const scale = orbitPanScale(stage) || 1;
+  const clamped = clampOrbitPan(orbitPanState.x || 0, orbitPanState.y || 0);
+  orbitPanState.x = clamped.x; orbitPanState.y = clamped.y;
+  stage.style.transform = 'translate3d(' + (clamped.x / scale) + 'px,' + (clamped.y / scale) + 'px,0)';
+  if (!orbitPanState.raf) orbitPanState.raf = requestAnimationFrame(() => {
+    orbitPanState.raf = 0;
+    if (typeof paintOrbitLink === 'function') paintOrbitLink();
+  });
+}
+function centerOrbitOnLocal(force) {
+  const viewport = document.getElementById('orbitViewport');
+  const stage = document.getElementById('stage');
+  const local = document.querySelector('#me .plate, #me #meAvatar');
+  if (!viewport || !stage || !local) return;
+  if (orbitPanState.userMoved && !force) { applyOrbitPan(); return; }
+  stage.style.transform = 'none';
+  const v = viewport.getBoundingClientRect(), a = local.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  const center = clampOrbitPan(v.left + v.width / 2 - (a.left + a.width / 2),
+    v.top + v.height / 2 - (a.top + a.height / 2));
+  // clampOrbitPan accepts offsets relative to the stage's origin, not screen coordinates.
+  orbitPanState.x = Math.max(Math.min(0, v.width - s.width), Math.min(0, center.x));
+  orbitPanState.y = Math.max(Math.min(0, v.height - s.height), Math.min(0, center.y));
+  applyOrbitPan();
+}
+function bindOrbitPan() {
+  const viewport = document.getElementById('orbitViewport');
+  if (!viewport || viewport.dataset.panBound) return;
+  viewport.dataset.panBound = '1';
+  viewport.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest('.peer, #me')) return; // pan the workspace, never drag a device
+    orbitPanState.drag = { id: e.pointerId, x: e.clientX, y: e.clientY,
+      panX: orbitPanState.x || 0, panY: orbitPanState.y || 0 };
+    viewport.classList.add('is-panning');
+    try { viewport.setPointerCapture(e.pointerId); } catch (_) { /* optional */ }
+    e.preventDefault();
+  });
+  viewport.addEventListener('pointermove', (e) => {
+    const d = orbitPanState.drag;
+    if (!d || d.id !== e.pointerId) return;
+    orbitPanState.userMoved = true;
+    orbitPanState.x = d.panX + e.clientX - d.x;
+    orbitPanState.y = d.panY + e.clientY - d.y;
+    applyOrbitPan();
+  });
+  const end = (e) => {
+    if (!orbitPanState.drag || orbitPanState.drag.id !== e.pointerId) return;
+    orbitPanState.drag = null;
+    viewport.classList.remove('is-panning');
+  };
+  viewport.addEventListener('pointerup', end);
+  viewport.addEventListener('pointercancel', end);
+  viewport.addEventListener('keydown', (e) => {
+    const step = e.shiftKey ? 48 : 24;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      e.preventDefault(); orbitPanState.userMoved = true;
+      orbitPanState.x = (orbitPanState.x || 0) + (e.key === 'ArrowLeft' ? step : e.key === 'ArrowRight' ? -step : 0);
+      orbitPanState.y = (orbitPanState.y || 0) + (e.key === 'ArrowUp' ? step : e.key === 'ArrowDown' ? -step : 0);
+      applyOrbitPan();
+    }
+  });
+}
+
+/** Fit the 360px scene into its viewport, center the local device, and enable panning. */
 function fitOrbit() {
   const stage = document.getElementById('stage');
   if (!stage) return;
-  const card = stage.parentElement;
-  if (!card) return;
-  const cs = getComputedStyle(card);
-  const room = card.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+  const viewport = document.getElementById('orbitViewport') || stage.parentElement;
+  if (!viewport) return;
+  const cs = getComputedStyle(viewport);
+  const room = viewport.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
   if (!room) return;
   const k = Math.min(1, room / 360);
   stage.style.zoom = k >= 0.999 ? '' : String(Math.floor(k * 1000) / 1000);
+  syncOrbitCenter(360, 340);
+  bindOrbitPan();
+  requestAnimationFrame(() => centerOrbitOnLocal(false));
 }
 window.fitOrbit = fitOrbit;
 if (typeof window !== 'undefined' && !window.__orbitFitBound) {
