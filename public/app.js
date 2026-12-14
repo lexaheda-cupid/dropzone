@@ -1632,15 +1632,6 @@ function syncOrbitHint(count) {
  */
 const SHOW_SAMPLE_PEERS = false;
 
-/* the design's own three peer positions on its 360x230 canvas (Slate/Amber/Cobalt spots),
-   reused for real devices, plus two more so a busier room still lands on the rings */
-const ORBIT_SPOTS = [
-  // the design's three exact spots, which sit on its r=77 and r=112 rings
-  { x: 235, y: 71 }, { x: 70, y: 162 }, { x: 276, y: 157 },
-  // and two more ON the same rings, so a busier room still looks like the design
-  { x: 104, y: 60 }, { x: 240, y: 170 },
-];
-
 function renderSampleRoster() {
   if (!SHOW_SAMPLE_PEERS) return false;
   DESIGN_PEERS.forEach((d) => {
@@ -1844,23 +1835,29 @@ function paintOrbitLink() {
   layer.append(meHalo);
 
   [...state.peers.values()].forEach((p, beamIndex) => {
-    if (!p.connectedNow) return;
     const node = document.getElementById('peer-' + p.id)
       || peersEl.querySelector('[data-id="' + p.id + '"]');
     if (!node || node.getBoundingClientRect().width === 0) return;
-    // the node element is a column (avatar + label): the halo has to be concentric with the
-    // AVATAR, not with the column, or the dashed ring sits off the connected device
+    // Measure the actual device icon, not its label column. This same geometry drives idle
+    // spokes and live beams, so every line shares one true origin: the local avatar.
     const targetAvatar = node.querySelector('.av') || node;
     const t = centre(targetAvatar);
     const dx = t.x - c.x, dy = t.y - c.y;
     const distance = Math.hypot(dx, dy) || 1;
     const ux = dx / distance, uy = dy / distance;
-    // End the stroke at the visible avatar rims. The nodes then read as joined by one beam,
-    // rather than a line disappearing underneath the circles or appearing to start mid-air.
     const startPad = Math.min(myRadius + 1.5, distance / 3);
     const endPad = Math.min(avatarRadius(targetAvatar) + 2, distance / 3);
     const from = { x: c.x + ux * startPad, y: c.y + uy * startPad };
     const to = { x: t.x - ux * endPad, y: t.y - uy * endPad };
+
+    if (!p.connectedNow) {
+      const spoke = document.createElementNS(NS, 'line');
+      spoke.setAttribute('x1', from.x); spoke.setAttribute('y1', from.y);
+      spoke.setAttribute('x2', to.x); spoke.setAttribute('y2', to.y);
+      spoke.setAttribute('class', 'idle-peer-beam');
+      layer.append(spoke);
+      return;
+    }
     const pathId = 'orbitBeamPath-' + beamIndex;
 
     const path = document.createElementNS(NS, 'path');
@@ -1955,24 +1952,10 @@ function renderPeers() {
     return;   // nothing live to draw lines to
   }
 
-  // faint idle spokes: from the centre node to each live device's spot on the rings
+  // The old fixed-coordinate spokes were removed: paintOrbitLink now measures both avatar
+  // centres in the live SVG coordinate space and draws every spoke from the actual local node.
   const spokeGroup = document.getElementById('idleLinks');
-  if (spokeGroup) {
-    spokeGroup.textContent = '';
-    const cv = spokeGroup.ownerSVGElement;
-    const vb = cv && cv.viewBox && cv.viewBox.baseVal ? cv.viewBox.baseVal : { width: 360, height: 230 };
-    list.forEach((p, i) => {
-      const spot = ORBIT_SPOTS[i % ORBIT_SPOTS.length];
-      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-      line.setAttribute('x1', String(vb.width / 2)); line.setAttribute('y1', String(vb.height / 2));
-      line.setAttribute('x2', String(spot.x)); line.setAttribute('y2', String(spot.y));
-      line.setAttribute('stroke', 'currentColor');
-      line.setAttribute('stroke-opacity', '0.28');
-      line.setAttribute('stroke-width', '1');
-      line.setAttribute('stroke-dasharray', '3 4');
-      spokeGroup.append(line);
-    });
-  }
+  if (spokeGroup) spokeGroup.textContent = '';
 
   list.forEach((p, i) => {
     const b = el('button', 'peer'
