@@ -270,7 +270,7 @@ html.dark {
 body{background:var(--surface);color:var(--ink)}
 ::selection{background:var(--tint);color:var(--ink)}
 </style>
-<link rel="stylesheet" href="/design.css?v=orbit-pan-12">
+<link rel="stylesheet" href="/design.css?v=orbit-zoom-1">
 <link rel="stylesheet" href="/fonts.css">
 <link rel="stylesheet" href="/vendor/material-symbols.css">
 </head>
@@ -371,6 +371,11 @@ body{background:var(--surface);color:var(--ink)}
                 <span class="absolute top-full left-1/2 -translate-x-1/2 mt-1 px-2 py-0.5 rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap" data-design-text-token="label-sm">Cobalt Wren</span>
               </div>
             </div>
+              <div class="orbit-zoom-controls" aria-label="Orbit zoom controls">
+                <button type="button" id="orbitZoomOut" aria-label="Zoom out of local orbit" title="Zoom out">−</button>
+                <output id="orbitZoomLevel" aria-live="polite">100%</output>
+                <button type="button" id="orbitZoomIn" aria-label="Zoom into local orbit" title="Zoom in">+</button>
+              </div>
             </div>
 
             <div class="relative z-10 flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant/60 dark:border-dark-outline-variant/60">
@@ -774,5 +779,5 @@ body{background:var(--surface);color:var(--ink)}
 <script>if(location.search.indexOf("nopeer")>-1){window.__noPeer=true;}</script>
 <script src="/hydrate.js"></script>
 <script src="/vendor/jsqr.js" defer></script>
-<script src="/app.js?v=296"></script>
+<script src="/app.js?v=300"></script>
 </body></html>

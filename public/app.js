@@ -1771,9 +1771,36 @@ function syncOrbitCenter(w, h) {
   if (ringsSvg) ringsSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
 }
 
-const orbitPanState = { x: null, y: null, userMoved: false, drag: null, raf: 0 };
+const orbitPanState = { x: null, y: null, userMoved: false, drag: null, raf: 0, zoom: 1, baseZoom: 1 };
+function setOrbitZoom(nextZoom) {
+  const stage = document.getElementById('stage');
+  const local = document.querySelector('#me .av, #me .plate, #me #meAvatar');
+  if (!stage || !local) return;
+  const before = local.getBoundingClientRect();
+  const anchor = { x: before.left + before.width / 2, y: before.top + before.height / 2 };
+  orbitPanState.zoom = Math.max(0.65, Math.min(1.8, Math.round(nextZoom * 100) / 100));
+  orbitPanState.userMoved = true;
+  applyOrbitPan();
+  // Keep the local device under the same point while scaling, even when the workspace is panned.
+  for (let i = 0; i < 2; i++) {
+    const rect = local.getBoundingClientRect();
+    const dx = anchor.x - (rect.left + rect.width / 2);
+    const dy = anchor.y - (rect.top + rect.height / 2);
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) break;
+    orbitPanState.x = (orbitPanState.x || 0) + dx;
+    orbitPanState.y = (orbitPanState.y || 0) + dy;
+    applyOrbitPan();
+  }
+  const label = document.getElementById('orbitZoomLevel');
+  if (label) label.value = Math.round(orbitPanState.zoom * 100) + '%';
+  const out = document.getElementById('orbitZoomOut');
+  const into = document.getElementById('orbitZoomIn');
+  if (out) out.disabled = orbitPanState.zoom <= 0.65;
+  if (into) into.disabled = orbitPanState.zoom >= 1.8;
+}
+window.setOrbitZoom = setOrbitZoom;
 function orbitPanScale(stage) {
-  return stage.offsetWidth ? stage.getBoundingClientRect().width / stage.offsetWidth : 1;
+  return stage.offsetWidth ? (orbitPanState.baseZoom || 1) * (orbitPanState.zoom || 1) : 1;
 }
 function clampOrbitPan(x, y) {
   const viewport = document.getElementById('orbitViewport');
@@ -1791,7 +1818,8 @@ function applyOrbitPan() {
   const scale = orbitPanScale(stage) || 1;
   const clamped = clampOrbitPan(orbitPanState.x || 0, orbitPanState.y || 0);
   orbitPanState.x = clamped.x; orbitPanState.y = clamped.y;
-  stage.style.transform = 'translate3d(' + (clamped.x / scale) + 'px,' + (clamped.y / scale) + 'px,0)';
+  stage.style.transformOrigin = '50% 50%';
+  stage.style.transform = 'translate3d(' + (clamped.x / scale) + 'px,' + (clamped.y / scale) + 'px,0) scale(' + (orbitPanState.zoom || 1) + ')';
   if (!orbitPanState.raf) orbitPanState.raf = requestAnimationFrame(() => {
     orbitPanState.raf = 0;
     if (typeof paintOrbitLink === 'function') paintOrbitLink();
@@ -1816,9 +1844,13 @@ function bindOrbitPan() {
   const viewport = document.getElementById('orbitViewport');
   if (!viewport || viewport.dataset.panBound) return;
   viewport.dataset.panBound = '1';
+  const zoomOut = document.getElementById('orbitZoomOut');
+  const zoomIn = document.getElementById('orbitZoomIn');
+  if (zoomOut) zoomOut.addEventListener('click', () => setOrbitZoom(orbitPanState.zoom - 0.15));
+  if (zoomIn) zoomIn.addEventListener('click', () => setOrbitZoom(orbitPanState.zoom + 0.15));
   viewport.addEventListener('pointerdown', (e) => {
     if (e.button !== undefined && e.button !== 0) return;
-    if (e.target.closest('.peer, #me')) return; // pan the workspace, never drag a device
+    if (e.target.closest('.peer, #me, .orbit-zoom-controls')) return; // controls and devices are never pan surfaces
     orbitPanState.drag = { id: e.pointerId, x: e.clientX, y: e.clientY,
       panX: orbitPanState.x || 0, panY: orbitPanState.y || 0 };
     viewport.classList.add('is-panning');
@@ -1865,7 +1897,8 @@ function fitOrbit() {
   stage.style.height = dims.height + 'px';
   // Large scenes stay at full size and pan; only shrink the baseline canvas on narrow phones.
   const k = dims.width <= 360 ? Math.min(1, room / dims.width) : 1;
-  stage.style.zoom = k >= 0.999 ? '' : String(Math.floor(k * 1000) / 1000);
+  orbitPanState.baseZoom = k >= 0.999 ? 1 : Math.floor(k * 1000) / 1000;
+  stage.style.zoom = orbitPanState.baseZoom >= 0.999 ? '' : String(orbitPanState.baseZoom);
   syncOrbitCenter(dims.width, dims.height);
   bindOrbitPan();
   requestAnimationFrame(() => centerOrbitOnLocal(false));
