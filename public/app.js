@@ -1815,8 +1815,18 @@ function paintOrbitLink() {
   };
 
   const meRoot = document.getElementById('me') || document.querySelector('#stage .lonely');
-  const meEl = (meRoot && meRoot.querySelector('.av')) || meRoot;
+  // The local node is a column (avatar + name); anchor the beam to its circular avatar plate,
+  // never to the center of the whole column, or the connection looks detached from this device.
+  const meEl = meRoot && (meRoot.querySelector('.av, .plate, #meAvatar') || meRoot);
   const c = meEl ? centre(meEl) : toUser(svgBox.left + svgBox.width / 2, svgBox.top + svgBox.height / 2);
+  const avatarRadius = (el) => {
+    if (!el) return 0;
+    const b = el.getBoundingClientRect();
+    const mid = toUser(b.left + b.width / 2, b.top + b.height / 2);
+    const edge = toUser(b.right, b.top + b.height / 2);
+    return Math.hypot(edge.x - mid.x, edge.y - mid.y);
+  };
+  const myRadius = avatarRadius(meEl);
 
   // our own node always wears the design's halo
   const meHalo = document.createElementNS(NS, 'circle');
@@ -1824,21 +1834,44 @@ function paintOrbitLink() {
   meHalo.setAttribute('r', '32'); meHalo.setAttribute('class', 'peer-halo');
   layer.append(meHalo);
 
-  [...state.peers.values()].forEach((p) => {
+  const defs = document.createElementNS(NS, 'defs');
+  const arrow = document.createElementNS(NS, 'marker');
+  arrow.setAttribute('id', 'orbitBeamArrow');
+  arrow.setAttribute('viewBox', '0 0 10 10');
+  arrow.setAttribute('refX', '8'); arrow.setAttribute('refY', '5');
+  arrow.setAttribute('markerWidth', '6'); arrow.setAttribute('markerHeight', '6');
+  arrow.setAttribute('orient', 'auto'); arrow.setAttribute('markerUnits', 'strokeWidth');
+  const arrowHead = document.createElementNS(NS, 'path');
+  arrowHead.setAttribute('d', 'M 0 1 L 9 5 L 0 9 Z');
+  arrowHead.setAttribute('fill', 'var(--accent)');
+  arrow.append(arrowHead); defs.append(arrow); layer.append(defs);
+
+  [...state.peers.values()].forEach((p, beamIndex) => {
     if (!p.connectedNow) return;
     const node = document.getElementById('peer-' + p.id)
       || peersEl.querySelector('[data-id="' + p.id + '"]');
     if (!node || node.getBoundingClientRect().width === 0) return;
     // the node element is a column (avatar + label): the halo has to be concentric with the
     // AVATAR, not with the column, or the dashed ring sits off the connected device
-    const t = centre(node.querySelector('.av') || node);
+    const targetAvatar = node.querySelector('.av') || node;
+    const t = centre(targetAvatar);
+    const dx = t.x - c.x, dy = t.y - c.y;
+    const distance = Math.hypot(dx, dy) || 1;
+    const ux = dx / distance, uy = dy / distance;
+    // End the stroke at the visible avatar rims. The nodes then read as joined by one beam,
+    // rather than a line disappearing underneath the circles or appearing to start mid-air.
+    const startPad = Math.min(myRadius + 1.5, distance / 3);
+    const endPad = Math.min(avatarRadius(targetAvatar) + 2, distance / 3);
+    const from = { x: c.x + ux * startPad, y: c.y + uy * startPad };
+    const to = { x: t.x - ux * endPad, y: t.y - uy * endPad };
+    const pathId = 'orbitBeamPath-' + beamIndex;
 
     const path = document.createElementNS(NS, 'path');
-    path.setAttribute('d', 'M ' + c.x + ' ' + c.y + ' L ' + t.x + ' ' + t.y);
+    path.setAttribute('d', 'M ' + from.x + ' ' + from.y + ' L ' + to.x + ' ' + to.y);
     path.setAttribute('fill', 'none');
     path.setAttribute('stroke', 'none');
     path.setAttribute('visibility', 'hidden');
-    path.setAttribute('id', 'orbitBeamPath');
+    path.setAttribute('id', pathId);
     layer.append(path);
 
     const halo = document.createElementNS(NS, 'circle');
@@ -1847,9 +1880,10 @@ function paintOrbitLink() {
     layer.append(halo);
 
     const beam = document.createElementNS(NS, 'line');
-    beam.setAttribute('x1', c.x); beam.setAttribute('y1', c.y);
-    beam.setAttribute('x2', t.x); beam.setAttribute('y2', t.y);
+    beam.setAttribute('x1', from.x); beam.setAttribute('y1', from.y);
+    beam.setAttribute('x2', to.x); beam.setAttribute('y2', to.y);
     beam.setAttribute('class', 'link-beam');
+    beam.setAttribute('marker-end', 'url(#orbitBeamArrow)');
     layer.append(beam);
 
     const photon = document.createElementNS(NS, 'circle');
@@ -1860,7 +1894,7 @@ function paintOrbitLink() {
     move.setAttribute('repeatCount', 'indefinite');
     move.setAttribute('rotate', 'auto');
     const mpath = document.createElementNS(NS, 'mpath');
-    mpath.setAttribute('href', '#orbitBeamPath');
+    mpath.setAttribute('href', '#' + pathId);
     move.append(mpath);
     photon.append(move);
     layer.append(photon);
