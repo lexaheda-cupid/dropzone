@@ -1771,14 +1771,14 @@ function syncOrbitCenter(w, h) {
   if (ringsSvg) ringsSvg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
 }
 
-const orbitPanState = { x: null, y: null, userMoved: false, drag: null, raf: 0, zoom: 1, baseZoom: 1 };
+const orbitPanState = { x: null, y: null, userMoved: false, drag: null, pointers: new Map(), pinch: null, suppressClickUntil: 0, raf: 0, zoom: 1, baseZoom: 1 };
 function setOrbitZoom(nextZoom) {
   const stage = document.getElementById('stage');
   const local = document.querySelector('#me .av, #me .plate, #me #meAvatar');
   if (!stage || !local) return;
   const before = local.getBoundingClientRect();
   const anchor = { x: before.left + before.width / 2, y: before.top + before.height / 2 };
-  orbitPanState.zoom = Math.max(0.65, Math.min(1.8, Math.round(nextZoom * 100) / 100));
+  orbitPanState.zoom = Math.max(0.25, Math.min(1.8, Math.round(nextZoom * 100) / 100));
   orbitPanState.userMoved = true;
   applyOrbitPan();
   // Keep the local device under the same point while scaling, even when the workspace is panned.
@@ -1795,22 +1795,43 @@ function setOrbitZoom(nextZoom) {
   if (label) label.value = Math.round(orbitPanState.zoom * 100) + '%';
   const out = document.getElementById('orbitZoomOut');
   const into = document.getElementById('orbitZoomIn');
-  if (out) out.disabled = orbitPanState.zoom <= 0.65;
+  if (out) out.disabled = orbitPanState.zoom <= 0.25;
   if (into) into.disabled = orbitPanState.zoom >= 1.8;
 }
 window.setOrbitZoom = setOrbitZoom;
+function fitOrbitAll() {
+  const viewport = document.getElementById('orbitViewport');
+  const stage = document.getElementById('stage');
+  const local = document.querySelector('#me .av, #me .plate, #me #meAvatar');
+  if (!viewport || !stage || !local) return;
+  const factor = Math.min(1, viewport.clientWidth / stage.offsetWidth, viewport.clientHeight / stage.offsetHeight);
+  setOrbitZoom(Math.max(0.25, factor));
+  const v = viewport.getBoundingClientRect(), a = local.getBoundingClientRect();
+  orbitPanState.x = (orbitPanState.x || 0) + v.left + v.width / 2 - (a.left + a.width / 2);
+  orbitPanState.y = (orbitPanState.y || 0) + v.top + v.height / 2 - (a.top + a.height / 2);
+  applyOrbitPan();
+}
+window.fitOrbitAll = fitOrbitAll;
 function orbitPanScale(stage) {
-  return stage.offsetWidth ? (orbitPanState.baseZoom || 1) * (orbitPanState.zoom || 1) : 1;
+  return stage.offsetWidth ? (orbitPanState.baseZoom || 1) : 1;
 }
 function clampOrbitPan(x, y) {
   const viewport = document.getElementById('orbitViewport');
   const stage = document.getElementById('stage');
   if (!viewport || !stage) return { x: 0, y: 0 };
+  // Measure the unpanned canvas, then derive legal screen-space offsets from the scaled bounds.
+  const saved = stage.style.transform;
+  stage.style.transform = 'none';
   const v = viewport.getBoundingClientRect(), s = stage.getBoundingClientRect();
-  return {
-    x: Math.max(Math.min(0, v.width - s.width), Math.min(0, x)),
-    y: Math.max(Math.min(0, v.height - s.height), Math.min(0, y)),
-  };
+  stage.style.transform = saved;
+  const z = orbitPanState.zoom || 1;
+  const sw = s.width * z, sh = s.height * z;
+  const left = s.left + (s.width - sw) / 2, top = s.top + (s.height - sh) / 2;
+  const minX = sw <= v.width ? v.left + v.width / 2 - (left + sw / 2) : v.right - (left + sw);
+  const maxX = sw <= v.width ? minX : v.left - left;
+  const minY = sh <= v.height ? v.top + v.height / 2 - (top + sh / 2) : v.bottom - (top + sh);
+  const maxY = sh <= v.height ? minY : v.top - top;
+  return { x: Math.max(minX, Math.min(maxX, x)), y: Math.max(minY, Math.min(maxY, y)) };
 }
 function applyOrbitPan() {
   const stage = document.getElementById('stage');
@@ -1819,7 +1840,8 @@ function applyOrbitPan() {
   const clamped = clampOrbitPan(orbitPanState.x || 0, orbitPanState.y || 0);
   orbitPanState.x = clamped.x; orbitPanState.y = clamped.y;
   stage.style.transformOrigin = '50% 50%';
-  stage.style.transform = 'translate3d(' + (clamped.x / scale) + 'px,' + (clamped.y / scale) + 'px,0) scale(' + (orbitPanState.zoom || 1) + ')';
+  const z = orbitPanState.zoom || 1;
+  stage.style.transform = 'matrix(' + z + ',0,0,' + z + ',' + (clamped.x / scale) + ',' + (clamped.y / scale) + ')';
   if (!orbitPanState.raf) orbitPanState.raf = requestAnimationFrame(() => {
     orbitPanState.raf = 0;
     if (typeof paintOrbitLink === 'function') paintOrbitLink();
@@ -1846,32 +1868,79 @@ function bindOrbitPan() {
   viewport.dataset.panBound = '1';
   const zoomOut = document.getElementById('orbitZoomOut');
   const zoomIn = document.getElementById('orbitZoomIn');
+  const zoomFit = document.getElementById('orbitZoomFit');
   if (zoomOut) zoomOut.addEventListener('click', () => setOrbitZoom(orbitPanState.zoom - 0.15));
   if (zoomIn) zoomIn.addEventListener('click', () => setOrbitZoom(orbitPanState.zoom + 0.15));
+  if (zoomFit) zoomFit.addEventListener('click', fitOrbitAll);
+  const pointMap = orbitPanState.pointers;
+  const distanceBetween = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   viewport.addEventListener('pointerdown', (e) => {
     if (e.button !== undefined && e.button !== 0) return;
-    if (e.target.closest('.peer, #me, .orbit-zoom-controls')) return; // controls and devices are never pan surfaces
+    if (e.target.closest('.orbit-zoom-controls')) return;
+    const pt = { x: e.clientX, y: e.clientY };
+    pointMap.set(e.pointerId, pt);
+    if (pointMap.size >= 2) {
+      const [a, b] = [...pointMap.values()];
+      orbitPanState.pinch = { distance: distanceBetween(a, b) || 1, zoom: orbitPanState.zoom };
+      orbitPanState.drag = null;
+      e.preventDefault();
+      return;
+    }
+    // Let taps still activate device nodes; only turn the gesture into a pan after it moves.
     orbitPanState.drag = { id: e.pointerId, x: e.clientX, y: e.clientY,
-      panX: orbitPanState.x || 0, panY: orbitPanState.y || 0 };
-    viewport.classList.add('is-panning');
-    try { viewport.setPointerCapture(e.pointerId); } catch (_) { /* optional */ }
-    e.preventDefault();
+      panX: orbitPanState.x || 0, panY: orbitPanState.y || 0, moved: false };
   });
-  viewport.addEventListener('pointermove', (e) => {
+  window.addEventListener('pointermove', (e) => {
+    if (pointMap.has(e.pointerId)) pointMap.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (orbitPanState.pinch && pointMap.size >= 2) {
+      const [a, b] = [...pointMap.values()];
+      const distance = distanceBetween(a, b) || 1;
+      setOrbitZoom(orbitPanState.pinch.zoom * distance / orbitPanState.pinch.distance);
+      e.preventDefault();
+      return;
+    }
     const d = orbitPanState.drag;
     if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 5) return;
+    d.moved = true;
     orbitPanState.userMoved = true;
-    orbitPanState.x = d.panX + e.clientX - d.x;
-    orbitPanState.y = d.panY + e.clientY - d.y;
+    viewport.classList.add('is-panning');
+    orbitPanState.x = d.panX + dx;
+    orbitPanState.y = d.panY + dy;
     applyOrbitPan();
-  });
+    e.preventDefault();
+  }, { passive: false });
   const end = (e) => {
-    if (!orbitPanState.drag || orbitPanState.drag.id !== e.pointerId) return;
-    orbitPanState.drag = null;
-    viewport.classList.remove('is-panning');
+    pointMap.delete(e.pointerId);
+    if (orbitPanState.drag && orbitPanState.drag.id === e.pointerId) {
+      if (orbitPanState.drag.moved) orbitPanState.suppressClickUntil = Date.now() + 350;
+      orbitPanState.drag = null;
+    }
+    if (pointMap.size < 2) orbitPanState.pinch = null;
+    if (!orbitPanState.drag && !orbitPanState.pinch) viewport.classList.remove('is-panning');
   };
-  viewport.addEventListener('pointerup', end);
-  viewport.addEventListener('pointercancel', end);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+  viewport.addEventListener('click', (e) => {
+    if (Date.now() < orbitPanState.suppressClickUntil) {
+      e.preventDefault(); e.stopImmediatePropagation(); orbitPanState.suppressClickUntil = 0;
+    }
+  }, true);
+  viewport.addEventListener('wheel', (e) => {
+    const factor = Math.max(0.004, Math.min(0.08, Math.abs(e.deltaY) * 0.0015));
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault();
+      setOrbitZoom(orbitPanState.zoom * (e.deltaY < 0 ? 1 + factor : 1 - factor));
+      return;
+    }
+    // Two-finger trackpad scroll pans the workspace so the outer devices can be reached.
+    e.preventDefault();
+    orbitPanState.userMoved = true;
+    orbitPanState.x = (orbitPanState.x || 0) - e.deltaX;
+    orbitPanState.y = (orbitPanState.y || 0) - e.deltaY;
+    applyOrbitPan();
+  }, { passive: false });
   viewport.addEventListener('keydown', (e) => {
     const step = e.shiftKey ? 48 : 24;
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {

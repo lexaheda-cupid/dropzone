@@ -211,6 +211,7 @@ body{margin:0;background:var(--surface);color:var(--ink);
 .orbit-viewport:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .orbit-zoom-controls{position:absolute;z-index:20;right:8px;bottom:8px;display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--surface);box-shadow:0 2px 8px #15213a22;touch-action:manipulation}
 .orbit-zoom-controls button{display:grid;place-items:center;width:28px;height:28px;border:0;border-radius:999px;background:var(--raise2);color:var(--ink);font:600 19px/1 system-ui,sans-serif;cursor:pointer}
+.orbit-zoom-controls button#orbitZoomFit{width:32px;font:700 9px/1 ui-monospace,monospace}
 .orbit-zoom-controls button:hover:not(:disabled){background:var(--accent);color:#fff}
 .orbit-zoom-controls button:disabled{opacity:.4;cursor:default}
 .orbit-zoom-controls output{min-width:36px;text-align:center;color:var(--dim);font:600 10px/1 ui-monospace,monospace}
