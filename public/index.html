@@ -220,7 +220,8 @@
 
     @keyframes beamFlow {
       to {
-        stroke-dashoffset: -20;
+        /* Positive offset makes the beam dashes travel from the local node toward its peer. */
+        stroke-dashoffset: 20;
       }
     }
 
