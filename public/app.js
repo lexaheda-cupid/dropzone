@@ -1323,6 +1323,15 @@ function placePeers() {
     const py = Math.max(boxH + 2, Math.min(h - boxH - 2, y));
     node.style.left = px + 'px';
     node.style.top = py + 'px';
+    // Put a connected check badge on the outside edge of its node, away from the incoming beam.
+    const badge = node.querySelector('.peer-badge-live');
+    if (badge) {
+      const toLeft = px < cx, above = py < cy;
+      badge.style.left = toLeft ? '-3px' : 'auto';
+      badge.style.right = toLeft ? 'auto' : '-3px';
+      badge.style.top = above ? '-3px' : 'auto';
+      badge.style.bottom = above ? 'auto' : '-3px';
+    }
     const line = document.getElementById('line-' + p.id);
     if (line) {
       line.setAttribute('x1', cx); line.setAttribute('y1', cy);
@@ -1834,18 +1843,6 @@ function paintOrbitLink() {
   meHalo.setAttribute('r', '32'); meHalo.setAttribute('class', 'peer-halo');
   layer.append(meHalo);
 
-  const defs = document.createElementNS(NS, 'defs');
-  const arrow = document.createElementNS(NS, 'marker');
-  arrow.setAttribute('id', 'orbitBeamArrow');
-  arrow.setAttribute('viewBox', '0 0 10 10');
-  arrow.setAttribute('refX', '8'); arrow.setAttribute('refY', '5');
-  arrow.setAttribute('markerWidth', '6'); arrow.setAttribute('markerHeight', '6');
-  arrow.setAttribute('orient', 'auto'); arrow.setAttribute('markerUnits', 'strokeWidth');
-  const arrowHead = document.createElementNS(NS, 'path');
-  arrowHead.setAttribute('d', 'M 0 1 L 9 5 L 0 9 Z');
-  arrowHead.setAttribute('fill', 'var(--accent)');
-  arrow.append(arrowHead); defs.append(arrow); layer.append(defs);
-
   [...state.peers.values()].forEach((p, beamIndex) => {
     if (!p.connectedNow) return;
     const node = document.getElementById('peer-' + p.id)
@@ -1883,8 +1880,19 @@ function paintOrbitLink() {
     beam.setAttribute('x1', from.x); beam.setAttribute('y1', from.y);
     beam.setAttribute('x2', to.x); beam.setAttribute('y2', to.y);
     beam.setAttribute('class', 'link-beam');
-    beam.setAttribute('marker-end', 'url(#orbitBeamArrow)');
     layer.append(beam);
+
+    // Keep the direction cue on the beam itself, not over the peer's check badge.
+    const arrowAt = 0.66;
+    const ax = from.x + (to.x - from.x) * arrowAt;
+    const ay = from.y + (to.y - from.y) * arrowAt;
+    const pxn = -uy, pyn = ux;
+    const arrowHead = document.createElementNS(NS, 'path');
+    arrowHead.setAttribute('d', 'M ' + (ax - ux * 5 + pxn * 4) + ' ' + (ay - uy * 5 + pyn * 4)
+      + ' L ' + (ax + ux * 5) + ' ' + (ay + uy * 5)
+      + ' L ' + (ax - ux * 5 - pxn * 4) + ' ' + (ay - uy * 5 - pyn * 4));
+    arrowHead.setAttribute('class', 'beam-direction');
+    layer.append(arrowHead);
 
     const photon = document.createElementNS(NS, 'circle');
     photon.setAttribute('r', '3.5');
