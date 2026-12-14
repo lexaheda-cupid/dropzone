@@ -1882,15 +1882,13 @@ function paintOrbitLink() {
     beam.setAttribute('class', 'link-beam');
     layer.append(beam);
 
-    // Keep the direction cue on the beam itself, not over the peer's check badge.
-    const arrowAt = 0.66;
-    const ax = from.x + (to.x - from.x) * arrowAt;
-    const ay = from.y + (to.y - from.y) * arrowAt;
+    // Start the arrow right at the local avatar's rim so it clearly emanates from this device.
+    // The chevron points outward toward the peer without covering either device's badge.
     const pxn = -uy, pyn = ux;
     const arrowHead = document.createElementNS(NS, 'path');
-    arrowHead.setAttribute('d', 'M ' + (ax - ux * 5 + pxn * 4) + ' ' + (ay - uy * 5 + pyn * 4)
-      + ' L ' + (ax + ux * 5) + ' ' + (ay + uy * 5)
-      + ' L ' + (ax - ux * 5 - pxn * 4) + ' ' + (ay - uy * 5 - pyn * 4));
+    arrowHead.setAttribute('d', 'M ' + (from.x + pxn * 4) + ' ' + (from.y + pyn * 4)
+      + ' L ' + (from.x + ux * 13) + ' ' + (from.y + uy * 13)
+      + ' L ' + (from.x - pxn * 4) + ' ' + (from.y - pyn * 4));
     arrowHead.setAttribute('class', 'beam-direction');
     layer.append(arrowHead);
 
